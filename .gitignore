@@ -2,14 +2,24 @@
 # STRICT EXCLUSIONS: NO DATA / NO SECRETS
 # ==========================================
 
-# Data Folders & Archives
+# Data Folders & PowerBI
 Data/
 data/
+DATA/
 Powerbi/
+powerbi/
+PowerBI/
+powerBI/
 powerbi2/
+Powerbi2/
+PowerBI2/
+powerBI2/
 old project/
+old_project/
 
-# Data Files & Databases
+# Data Files, PowerBI & Databases
+*.pbix
+*.pbit
 *.csv
 *.xlsx
 *.xls
