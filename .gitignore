@@ -1,0 +1,69 @@
+# ==========================================
+# STRICT EXCLUSIONS: NO DATA / NO SECRETS
+# ==========================================
+
+# Data Folders & Archives
+Data/
+data/
+Powerbi/
+powerbi2/
+old project/
+
+# Data Files & Databases
+*.csv
+*.xlsx
+*.xls
+*.tsv
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+*.docx
+*.doc
+*.pdf
+*.zip
+*.tar.gz
+*.7z
+
+# ML Binary Model Checkpoints
+*.pkl
+*.joblib
+*.h5
+*.pt
+*.pth
+*.onnx
+
+# Environment & Secret Keys (CRITICAL)
+.env
+*.env
+backend/.env
+
+# Node / Build artifacts
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.vite/
+vite.config.js.timestamp-*.mjs
+
+# Python Cache & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+env/
+venv/
+ENV/
+.pytest_cache/
+
+# Logs
+*.log
+pipeline.log
+npm-debug.log*
+yarn-debug.log*
+
+# OS / Editor Metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.agents/
