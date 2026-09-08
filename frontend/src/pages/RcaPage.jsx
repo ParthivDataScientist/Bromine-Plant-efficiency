@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import FilterBar from '../components/FilterBar'
+import Telemetry5MinModal from '../components/Telemetry5MinModal'
 import { Chart, Line, Bar, Scatter } from 'react-chartjs-2'
+import ChartCard from '../components/ChartCard'
 
 // Helper to format AI response text beautifully without raw markdown asterisks
 function FormattedAiContent({ content }) {
@@ -201,6 +203,7 @@ export default function RcaPage() {
   const [scatterData, setScatterData] = useState(null)
   const [traceabilityRecords, setTraceabilityRecords] = useState(null)
   const [showTraceModal, setShowTraceModal] = useState(false)
+  const [showTelemetryModal, setShowTelemetryModal] = useState(false)
   const [loading, setLoading] = useState(true)
   const [analysisLoading, setAnalysisLoading] = useState(false)
   const [scatterLoading, setScatterLoading] = useState(false)
@@ -1468,6 +1471,16 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
 
         <div className="flex items-center gap-3">
           <button
+            type="button"
+            onClick={() => setShowTelemetryModal(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors"
+            title="Open 5-Minute Resolution Telemetry"
+          >
+            <i className="fa-solid fa-clock-rotate-left text-cyan-400 text-xs"></i>
+            <span>5-Min Telemetry</span>
+          </button>
+
+          <button
             onClick={() => setShowApiKeyModal(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-950/40 hover:bg-purple-900/60 border border-purple-500/30 text-xs font-semibold text-purple-300 transition-all shadow-sm"
           >
@@ -1486,19 +1499,21 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
       </div>
 
       {/* 2. Filter Bar */}
-      <FilterBar
-        filters={filters}
-        setFilters={setFilters}
-        onApply={() => fetchOverviewAndEvents(selectedRegime)}
-        regime={selectedRegime}
-        onRegimeChange={(newRegime) => {
-          setSelectedRegime(newRegime)
-          fetchOverviewAndEvents(newRegime)
-        }}
-      />
+      <div className="relative z-30">
+        <FilterBar
+          filters={filters}
+          setFilters={setFilters}
+          onApply={() => fetchOverviewAndEvents(selectedRegime)}
+          regime={selectedRegime}
+          onRegimeChange={(newRegime) => {
+            setSelectedRegime(newRegime)
+            fetchOverviewAndEvents(newRegime)
+          }}
+        />
+      </div>
 
       {/* 3. Three Main Performance Classification Cohort KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* WORST CARD */}
           <button
             type="button"
@@ -1579,18 +1594,12 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         </div>
 
       {/* 4. Historical Performance Graph */}
-      <div className="glass-card p-5 border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <i className="fa-solid fa-chart-line text-cyan-400"></i>
-              Historical Performance Trend &amp; Cohort Comparison
-            </h3>
-            <p className="text-xs text-slate-400">
-              Shift-level Bromine Recovery % over time. Multi-selected cohorts are highlighted together. Click any point to select an event.
-            </p>
-          </div>
-
+      <ChartCard
+        title="Historical Performance Trend & Cohort Comparison"
+        subtitle="Shift-level Bromine Recovery % over time. Multi-selected cohorts are highlighted together. Click any point to select an event."
+        icon="fa-solid fa-chart-line text-cyan-400"
+        className="glass-card p-5 border-white/10"
+        headerRight={
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-white/5">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
@@ -1607,12 +1616,11 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
               Show All
             </button>
           </div>
-        </div>
-
-        <div className="h-[380px]">
-          <Chart type="line" data={perfChartData} options={perfChartOptions} />
-        </div>
-      </div>
+        }
+        chartHeight="h-[380px]"
+      >
+        <Chart type="line" data={perfChartData} options={perfChartOptions} />
+      </ChartCard>
 
       {/* 5. Operational Batches & Events Selection Table */}
       <div className="glass-card p-5 border-white/10">
@@ -2182,13 +2190,11 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         {cohortViewMode === 'BENCHMARK' ? (
           <div className="space-y-6">
             {/* Chart Canvas */}
-            <div
-              style={{
-                height: isCohortHorizontal && batchFocusParam === 'ALL'
-                  ? `${Math.max(400, activeCohortMetrics.length * Math.max(48, activeWorstBatches.length * 8))}px`
-                  : '440px'
-              }}
+            <ChartCard
+              title="Cohort Benchmark Parameter Distribution"
+              icon="fa-solid fa-chart-column text-rose-400"
               className="w-full relative bg-slate-950/40 p-4 rounded-2xl border border-white/5"
+              chartHeight="h-[440px]"
             >
               {cohortDistLoading ? (
                 <div className="h-full flex items-center justify-center gap-3 text-cyan-400">
@@ -2198,7 +2204,7 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
               ) : (
                 <Chart type="bar" data={cohortBarChartData} options={cohortBarChartOptions} />
               )}
-            </div>
+            </ChartCard>
 
             {/* ── SIDE-BY-SIDE BATCH MATRIX TABLE (OR COHORT SUMMARY TABLE) ── */}
             {cohortCompareMode === 'INDIVIDUAL_BATCHES' ? (
@@ -2745,74 +2751,69 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
               </div>
 
               {/* Right Column: Historical Scatter Plot & Correlation */}
-              <div className="lg:col-span-7 glass-card p-5 border-white/10 flex flex-col justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-4 mb-2">
-                    <div>
-                      <h4 className="text-base font-bold text-white flex items-center gap-2">
-                        <i className="fa-solid fa-chart-simple text-cyan-400"></i>
-                        Historical Relationship: {currentParamObj.name} vs. Recovery
-                      </h4>
-                      <p className="text-xs text-slate-400">
-                        Pearson Correlation: <strong className="text-cyan-300">r = {activeCorrR}</strong> • Range: <strong className="text-slate-200">{activeScatterRange.label}</strong> ({filteredScatterPoints.length} observations in {scatterYearFilter === 'ALL' ? 'Total' : scatterYearFilter})
-                      </p>
+              <ChartCard
+                title={`Historical Relationship: ${currentParamObj.name} vs. Recovery`}
+                subtitle={`Pearson Correlation: r = ${activeCorrR} • Range: ${activeScatterRange.label} (${filteredScatterPoints.length} observations in ${scatterYearFilter === 'ALL' ? 'Total' : scatterYearFilter})`}
+                icon="fa-solid fa-chart-simple text-cyan-400"
+                className="lg:col-span-7 glass-card p-5 border-white/10 flex flex-col justify-between"
+                headerRight={
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Dynamic Date Range Display on the side of the year buttons */}
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-xs shadow-sm">
+                      <i className="fa-solid fa-calendar-days text-cyan-400 text-xs"></i>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] text-slate-400 font-semibold">Date Range:</span>
+                        <span className="font-bold text-cyan-300">{activeScatterRange.label}</span>
+                        <span className="text-[10px] text-slate-400">({activeScatterRange.full})</span>
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      {/* Dynamic Date Range Display on the side of the year buttons */}
-                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-xs shadow-sm">
-                        <i className="fa-solid fa-calendar-days text-cyan-400 text-xs"></i>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[11px] text-slate-400 font-semibold">Date Range:</span>
-                          <span className="font-bold text-cyan-300">{activeScatterRange.label}</span>
-                          <span className="text-[10px] text-slate-400">({activeScatterRange.full})</span>
-                        </div>
-                      </div>
-
-                      {/* Year 2025 / 2026 Filter Segmented Control */}
-                      <div className="flex items-center bg-slate-900/90 rounded-lg p-0.5 border border-white/10 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setScatterYearFilter('ALL')}
-                          className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                            scatterYearFilter === 'ALL'
-                              ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          All Data
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setScatterYearFilter('2025')}
-                          className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                            scatterYearFilter === '2025'
-                              ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          2025
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setScatterYearFilter('2026')}
-                          className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                            scatterYearFilter === '2026'
-                              ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                              : 'text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          2026
-                        </button>
-                      </div>
-
-                      <span className="text-[11px] font-semibold text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded border border-rose-500/20">
-                        ● Event Value
-                      </span>
+                    {/* Year 2025 / 2026 Filter Segmented Control */}
+                    <div className="flex items-center bg-slate-900/90 rounded-lg p-0.5 border border-white/10 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setScatterYearFilter('ALL')}
+                        className={`px-2.5 py-1 rounded-md font-bold transition-all ${
+                          scatterYearFilter === 'ALL'
+                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        All Data
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setScatterYearFilter('2025')}
+                        className={`px-2.5 py-1 rounded-md font-bold transition-all ${
+                          scatterYearFilter === '2025'
+                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        2025
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setScatterYearFilter('2026')}
+                        className={`px-2.5 py-1 rounded-md font-bold transition-all ${
+                          scatterYearFilter === '2026'
+                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        2026
+                      </button>
                     </div>
+
+                    <span className="text-[11px] font-semibold text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded border border-rose-500/20">
+                      ● Event Value
+                    </span>
                   </div>
-
-                  <div className="h-[320px] mt-2">
+                }
+                chartHeight="h-[320px]"
+              >
+                <div className="flex-1 w-full min-h-0 flex flex-col justify-between">
+                  <div className="flex-1 w-full min-h-[280px]">
                     {scatterLoading ? (
                       <div className="flex items-center justify-center h-full">
                         <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
@@ -2821,36 +2822,29 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
                       <Scatter data={scatterChartData} options={scatterChartOptions} />
                     )}
                   </div>
+                  <div className="text-center pt-2 text-[11px] text-slate-500 italic flex-shrink-0">
+                    "Correlation does not establish causation. Process parameters must be verified with physical reaction chemistry."
+                  </div>
                 </div>
-
-                <div className="text-center pt-2 text-[11px] text-slate-500 italic">
-                  "Correlation does not establish causation. Process parameters must be verified with physical reaction chemistry."
-                </div>
-              </div>
+              </ChartCard>
             </div>
           )}
 
           {/* 9. Context Window: Timeline (±7 Days around Event) */}
-          <div className="glass-card p-5 border-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-clock-rotate-left text-emerald-400"></i>
-                  Event Context Timeline (±7 Days Window)
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Tracking {currentParamObj?.name || 'Parameter'} and Recovery % from {analysisData?.timeline_context?.window_start} to {analysisData?.timeline_context?.window_end}
-                </p>
-              </div>
+          <ChartCard
+            title="Event Context Timeline (±7 Days Window)"
+            subtitle={`Tracking ${currentParamObj?.name || 'Parameter'} and Recovery % from ${analysisData?.timeline_context?.window_start} to ${analysisData?.timeline_context?.window_end}`}
+            icon="fa-solid fa-clock-rotate-left text-emerald-400"
+            className="glass-card p-5 border-white/10"
+            headerRight={
               <span className="text-xs text-slate-400 font-semibold">
                 Selected Event: <strong className="text-rose-400">{selectedEvent.date} ({selectedEvent.shift})</strong>
               </span>
-            </div>
-
-            <div className="h-[340px]">
-              <Chart type="line" data={contextChartData} options={contextChartOptions} />
-            </div>
-          </div>
+            }
+            chartHeight="h-[340px]"
+          >
+            <Chart type="line" data={contextChartData} options={contextChartOptions} />
+          </ChartCard>
         </div>
       )}
 
@@ -3566,6 +3560,14 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
           </div>
         </div>
       )}
+
+      {/* Universal 5-Min Telemetry Modal */}
+      <Telemetry5MinModal
+        isOpen={showTelemetryModal}
+        onClose={() => setShowTelemetryModal(false)}
+        initialDate={filters.date_to || filters.date_from || '2026-04-15'}
+        initialPlant={(filters.plants ? filters.plants.split(',')[0] : 'S-3')}
+      />
     </div>
   )
 }

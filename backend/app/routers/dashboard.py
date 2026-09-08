@@ -122,12 +122,14 @@ def get_dashboard_data(
     shifts: Optional[str] = Query(None),
     plants: Optional[str] = Query(None),
     status: Optional[str] = Query("All"),
-    granularity: str = Query("day")
+    granularity: str = Query("day"),
+    regime: Optional[str] = Query("STEADY_STATE")
 ):
     date_from = date_from if isinstance(date_from, str) else "2025-04-01"
     date_to = date_to if isinstance(date_to, str) else "2026-03-31"
     status = status if isinstance(status, str) else "All"
     granularity = granularity if isinstance(granularity, str) else "day"
+    regime = str(regime or "STEADY_STATE").strip()
 
     ALL_PLANTS = ["S-3", "S-4", "S-5", "S-6", "S-7", "S-8", "S-9", "S-10"]
     ALL_SHIFTS = ["Shift 1", "Shift 2", "Shift 3"]
@@ -192,7 +194,7 @@ def get_dashboard_data(
 
         summary_rows = raw_rows
 
-        # Clean summary rows: exclude excess bromine anomalies (produced > available) and invalid records
+        # Clean summary rows: tag operating regimes and filter according to requested regime
         cleaned_rows = []
         for r in summary_rows:
             prod = float(r.get("hpl_base_br2_kg") or 0.0)
@@ -205,9 +207,34 @@ def get_dashboard_data(
                 av = 0.0
             r["available_bromine"] = av
 
-            # Filter out excess bromine anomalies (Produced > Available Bromine, yielding impossible >100% recovery)
-            if prod > av or av <= 0:
-                continue
+            # Tag Operating Regime
+            rec = (prod / av * 100.0) if av > 0 else 0.0
+            if rec > 100.0 or rec < 0.0 or av <= 0:
+                r["regime"] = "DATA_ANOMALY"
+            elif prod < 100.0 or rec < 30.0:
+                r["regime"] = "STARTUP_SHUTDOWN"
+            elif rec > 70.0:
+                r["regime"] = "CARRYOVER"
+            else:
+                r["regime"] = "STEADY_STATE"
+
+            # Filter by requested regime
+            if regime == "STEADY_STATE":
+                if r["regime"] != "STEADY_STATE":
+                    continue
+            elif regime == "ALL_VALID":
+                if r["regime"] not in ("STEADY_STATE", "CARRYOVER"):
+                    continue
+            elif regime == "CARRYOVER":
+                if r["regime"] != "CARRYOVER":
+                    continue
+            elif regime == "STARTUP_SHUTDOWN":
+                if r["regime"] != "STARTUP_SHUTDOWN":
+                    continue
+            elif regime == "ANOMALY":
+                if r["regime"] != "DATA_ANOMALY":
+                    continue
+            # If regime == "ALL_RECORDS", keep all!
 
             cleaned_rows.append(r)
 

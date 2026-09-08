@@ -35,3 +35,46 @@ body {
   box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
   border-radius: 12px;
 }
+
+/* Fullscreen Chart Utilities */
+.chart-fullscreen-mode {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  background-color: #070a12 !important;
+  padding: 1.5rem !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.chart-fullscreen-mode [data-chart-container="true"] {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  width: 100% !important;
+  min-height: 0 !important;
+}
+
+.chart-fullscreen-mode .chart-canvas-container,
+.chart-fullscreen-mode [data-chart-container="true"] > div:last-child,
+.chart-fullscreen-mode div:has(> canvas),
+.chart-fullscreen-mode div[class*="h-72"],
+.chart-fullscreen-mode div[class*="h-64"],
+.chart-fullscreen-mode div[class*="h-56"] {
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+}
+
+.chart-fullscreen-mode canvas {
+  width: 100% !important;
+  height: 100% !important;
+}

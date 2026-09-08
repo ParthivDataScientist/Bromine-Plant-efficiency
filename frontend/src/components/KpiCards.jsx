@@ -44,14 +44,6 @@ export default function KpiCards({ kpi }) {
       badge: 'Loss',
     },
     {
-      title: 'Plant Uptime Availability',
-      value: `${formatNum(kpi.plant_availability_pct, 1)}%`,
-      subtitle: 'Running time / shift minutes',
-      icon: 'fa-solid fa-clock',
-      color: 'text-purple-400',
-      badge: 'Uptime',
-    },
-    {
       title: 'Bittern Feed Processed',
       value: `${formatMT(kpi.bittern_consumption_kg)} MT`,
       subtitle: `Avg Feed GPL: ${formatNum(kpi.avg_bittern_gpl, 3)} g/L`,
@@ -62,7 +54,7 @@ export default function KpiCards({ kpi }) {
   ]
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
       {cards.map((card, idx) => (
         <div key={idx} className="glass-card p-4 hover:border-white/20 transition-all">
           <div className="flex items-center justify-between mb-3">

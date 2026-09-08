@@ -17,10 +17,11 @@ def normalize_shift(s: str) -> str:
             return f"Shift {n}"
     return s
 
-def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats):
+def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats, regime="STEADY_STATE"):
     if not plant_list or not shift_pats:
         return {}
 
+    regime = str(regime or "STEADY_STATE").strip()
     plant_ph = ",".join([f"'{p}'" for p in plant_list])
     shift_ph = " OR ".join([f"shift LIKE '%{p}%'" for p in shift_pats])
 
@@ -49,9 +50,34 @@ def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats):
         r["hpl_base_br2_kg"] = prod
         r["available_bromine"] = avail
 
-        # Filter out excess bromine anomalies (produced > available or available <= 0)
-        if prod > avail or avail <= 0:
-            continue
+        # Tag Operating Regime
+        rec = (prod / avail * 100.0) if avail > 0 else 0.0
+        if rec > 100.0 or rec < 0.0 or avail <= 0:
+            r["regime"] = "DATA_ANOMALY"
+        elif prod < 100.0 or rec < 30.0:
+            r["regime"] = "STARTUP_SHUTDOWN"
+        elif rec > 70.0:
+            r["regime"] = "CARRYOVER"
+        else:
+            r["regime"] = "STEADY_STATE"
+
+        # Filter by requested regime
+        if regime == "STEADY_STATE":
+            if r["regime"] != "STEADY_STATE":
+                continue
+        elif regime == "ALL_VALID":
+            if r["regime"] not in ("STEADY_STATE", "CARRYOVER"):
+                continue
+        elif regime == "CARRYOVER":
+            if r["regime"] != "CARRYOVER":
+                continue
+        elif regime == "STARTUP_SHUTDOWN":
+            if r["regime"] != "STARTUP_SHUTDOWN":
+                continue
+        elif regime == "ANOMALY":
+            if r["regime"] != "DATA_ANOMALY":
+                continue
+        # If regime == "ALL_RECORDS", keep all!
 
         rows.append(r)
 
@@ -86,13 +112,56 @@ def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats):
             daily_dict[d]["gpl_sum"] += g
             daily_dict[d]["gpl_n"]   += 1
 
+    # Fetch daily average DCS sensor parameters for period
+    dcs_sql = f"""
+        SELECT date,
+               AVG(bittern_flow) as bittern_flow,
+               AVG(bittern_pres) as bittern_pres,
+               AVG(chlorine_flow) as chlorine_flow,
+               AVG(chlorine_pres) as chlorine_pres,
+               AVG(water_flow) as water_flow,
+               AVG(water_pres) as water_pres,
+               AVG(so2_flow) as so2_flow,
+               AVG(so2_pres) as so2_pres,
+               AVG(circulation_pressure_ab1_top) as ab1_top_pres,
+               AVG(circulation_pressure_ab1_mid) as ab1_mid_pres,
+               AVG(circulation_pressure_ab1_botm) as ab1_botm_pres,
+               AVG(circulation_pressure_ab2_top) as ab2_top_pres,
+               AVG(circulation_pressure_ab2_mid) as ab2_mid_pres,
+               AVG(circulation_pressure_ab2_botm) as ab2_botm_pres,
+               AVG(manometer_suction_pressure) as suction_pres,
+               AVG(manometer_discharge_pressure) as discharge_pres,
+               AVG(manometer_ducting_pressure) as ducting_pres,
+               AVG(air_pressure) as air_pressure,
+               AVG(ph_1) as ph_1,
+               AVG(ph_2) as ph_2,
+               AVG(ph_3) as ph_3,
+               AVG(acid_flow) as acid_flow,
+               AVG(bittern_temp) as bittern_temp,
+               AVG(bittern_pump_rpm) as pump_rpm,
+               AVG(bittern_pump_current) as pump_current,
+               AVG(blower_rpm) as blower_rpm,
+               AVG(blower_current) as blower_current,
+               AVG(vibration_indicator) as vibration
+        FROM plant
+        WHERE plant_id IN ({plant_ph})
+          AND date BETWEEN '{date_from}' AND '{date_to}'
+          AND ({shift_ph})
+        GROUP BY date
+    """
+    try:
+        dcs_map = {str(r["date"]): {k: round(float(v), 3) if v is not None else 0 for k, v in dict(r).items() if k != "date"} for r in conn.execute(text(dcs_sql)).mappings().all()}
+    except Exception:
+        dcs_map = {}
+
     daily_series = []
     for d in sorted(daily_dict.keys()):
         av = daily_dict[d]["avail"]
         pr = daily_dict[d]["prod"]
         rec = round(pr / av * 100, 2) if av > 0 else 0
         gpl_avg = round(daily_dict[d]["gpl_sum"] / daily_dict[d]["gpl_n"], 4) if daily_dict[d]["gpl_n"] > 0 else 0
-        daily_series.append({
+        dcs_data = dcs_map.get(d, {})
+        entry = {
             "date": d,
             "available_kg": round(av, 2),
             "produced_kg":  round(pr, 2),
@@ -103,7 +172,9 @@ def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats):
             "water_m3":      round(daily_dict[d]["water"], 1),
             "recovery_pct": rec,
             "bittern_gpl":  gpl_avg,
-        })
+            **dcs_data
+        }
+        daily_series.append(entry)
 
     p_dict = defaultdict(lambda: {"avail": 0, "prod": 0, "gpl_sum": 0, "gpl_n": 0, "bittern": 0})
     for r in rows:
@@ -163,7 +234,8 @@ def compare_periods(
     period_b_from: str = Query("2026-05-01"),
     period_b_to: str = Query("2026-05-31"),
     shifts: Optional[str] = Query(None),
-    plants: Optional[str] = Query(None)
+    plants: Optional[str] = Query(None),
+    regime: Optional[str] = Query("STEADY_STATE")
 ):
     ALL_PLANTS = ["S-3", "S-4", "S-5", "S-6", "S-7", "S-8", "S-9", "S-10"]
     ALL_SHIFTS = ["Shift 1", "Shift 2", "Shift 3"]
@@ -182,8 +254,8 @@ def compare_periods(
         shift_pats.extend([f"Shift{num}", f"Shift {num}"])
 
     with engine.connect() as conn:
-        res_a = fetch_period_summary(conn, period_a_from, period_a_to, plant_list, shift_pats)
-        res_b = fetch_period_summary(conn, period_b_from, period_b_to, plant_list, shift_pats)
+        res_a = fetch_period_summary(conn, period_a_from, period_a_to, plant_list, shift_pats, regime=regime)
+        res_b = fetch_period_summary(conn, period_b_from, period_b_to, plant_list, shift_pats, regime=regime)
 
         return {
             "period_a": res_a,
@@ -193,6 +265,7 @@ def compare_periods(
                 "period_b_range": f"{period_b_from} to {period_b_to}",
                 "plants_selected": plant_list,
                 "shifts_selected": shift_list,
+                "regime_selected": regime or "STEADY_STATE"
             }
         }
 

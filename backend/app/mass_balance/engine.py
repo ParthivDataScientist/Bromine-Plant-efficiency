@@ -287,11 +287,11 @@ def query_shift_mass_balance(
     shift=None,
     closure_status=None,
     high_recovery_only=False,
-    limit=100,
+    regime=None,
+    limit=50,
     offset=0
 ):
-    """Queries paginated shift records with filtering."""
-    ensure_mass_balance_table()
+    """Queries paginated shift mass balance records with dynamic filters."""
     where_clauses = ["1=1"]
     params = {}
     
@@ -306,12 +306,21 @@ def query_shift_mass_balance(
         params["date_to"] = date_to
     if shift and shift != "ALL":
         where_clauses.append("`shift` = :shift")
-        params["shift"] = shift
+        params["shift"] = norm_shift_str(shift)
     if closure_status and closure_status != "ALL":
         where_clauses.append("`closure_status` = :closure_status")
         params["closure_status"] = closure_status
     if high_recovery_only:
         where_clauses.append("`is_high_recovery_anomaly` = 1")
+
+    if regime:
+        regime_str = str(regime).strip().upper()
+        if regime_str == "STEADY_STATE":
+            where_clauses.append("`is_high_recovery_anomaly` = 0 AND `production_recovery_pct` >= 30.0 AND `production_recovery_pct` <= 70.0")
+        elif regime_str == "CARRYOVER":
+            where_clauses.append("(`is_possible_inventory_carryover` = 1 OR `production_recovery_pct` > 70.0)")
+        elif regime_str == "ALL_VALID":
+            where_clauses.append("`is_high_recovery_anomaly` = 0")
         
     where_str = " AND ".join(where_clauses)
     

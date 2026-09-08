@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Line, Bar, Scatter } from 'react-chartjs-2'
+import Telemetry5MinModal from '../components/Telemetry5MinModal'
+import ChartCard from '../components/ChartCard'
 
 export default function MassBalancePage() {
   // Navigation Tabs
@@ -22,6 +24,7 @@ export default function MassBalancePage() {
   const [selectedPlant, setSelectedPlant] = useState('ALL')
   const [selectedShiftFilter, setSelectedShiftFilter] = useState('ALL')
   const [selectedClosureStatus, setSelectedClosureStatus] = useState('ALL')
+  const [selectedRegime, setSelectedRegime] = useState('STEADY_STATE')
   const [highRecoveryOnly, setHighRecoveryOnly] = useState(false)
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
@@ -33,6 +36,7 @@ export default function MassBalancePage() {
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [recalculating, setRecalculating] = useState(false)
   const [statusMessage, setStatusMessage] = useState(null)
+  const [showTelemetryModal, setShowTelemetryModal] = useState(false)
 
   // Fetch initial summary, trends, and shifts
   useEffect(() => {
@@ -47,7 +51,7 @@ export default function MassBalancePage() {
 
   useEffect(() => {
     fetchShifts()
-  }, [selectedPlant, selectedShiftFilter, selectedClosureStatus, highRecoveryOnly, dateFrom, dateTo, page])
+  }, [selectedPlant, selectedShiftFilter, selectedClosureStatus, selectedRegime, highRecoveryOnly, dateFrom, dateTo, page])
 
   const fetchSummary = async () => {
     try {
@@ -79,6 +83,7 @@ export default function MassBalancePage() {
       if (selectedPlant !== 'ALL') params.append('plant_id', selectedPlant)
       if (selectedShiftFilter !== 'ALL') params.append('shift', selectedShiftFilter)
       if (selectedClosureStatus !== 'ALL') params.append('closure_status', selectedClosureStatus)
+      if (selectedRegime && selectedRegime !== 'ALL_RECORDS') params.append('regime', selectedRegime)
       if (highRecoveryOnly) params.append('high_recovery_only', 'true')
       if (dateFrom) params.append('date_from', dateFrom)
       if (dateTo) params.append('date_to', dateTo)
@@ -304,6 +309,16 @@ export default function MassBalancePage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <button
+            type="button"
+            onClick={() => setShowTelemetryModal(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors shadow-sm"
+            title="Open 5-Minute Resolution Telemetry"
+          >
+            <i className="fa-solid fa-clock-rotate-left text-cyan-400 text-xs"></i>
+            <span>5-Min Telemetry</span>
+          </button>
+
+          <button
             onClick={handleRecalculate}
             disabled={recalculating}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/40 text-cyan-300 text-xs font-semibold hover:bg-cyan-500/10 hover:border-cyan-400 transition-all shadow-md"
@@ -474,6 +489,23 @@ export default function MassBalancePage() {
                   <option value="GOOD_CLOSURE" className="bg-slate-900">Good (90-110%)</option>
                   <option value="UNDER_CLOSED" className="bg-slate-900">Under-Closed (&lt;90%)</option>
                   <option value="OVER_CLOSED" className="bg-slate-900">Over-Closed (&gt;110%)</option>
+                </select>
+              </div>
+
+              {/* Operating Regime Filter */}
+              <div className="flex items-center gap-1.5 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-cyan-500/40">
+                <span className="text-cyan-300 font-bold flex items-center gap-1">
+                  <i className="fa-solid fa-shield-halved text-cyan-400"></i> Regime:
+                </span>
+                <select
+                  value={selectedRegime}
+                  onChange={(e) => { setSelectedRegime(e.target.value); setPage(0); }}
+                  className="bg-transparent text-cyan-300 font-bold focus:outline-none cursor-pointer"
+                >
+                  <option value="STEADY_STATE" className="bg-slate-900">Steady State (Nominal)</option>
+                  <option value="ALL_VALID" className="bg-slate-900">All Valid Shifts</option>
+                  <option value="CARRYOVER" className="bg-slate-900">Carryover &amp; Drainage</option>
+                  <option value="ALL_RECORDS" className="bg-slate-900">All Historical Records</option>
                 </select>
               </div>
 
@@ -690,67 +722,64 @@ export default function MassBalancePage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Daily Production Chart */}
-            <div className="glass-card p-5 rounded-2xl border border-white/10 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <i className="fa-solid fa-chart-column text-cyan-400"></i>
-                Daily Commercial Bromine Production (kg Br2 Produced)
-              </h4>
-              <div className="h-72">
-                <Bar
-                  data={dailyChartData}
-                  options={{
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                      y: { title: { display: true, text: 'Bromine Produced (kg)', color: '#94a3b8' } },
-                      y1: { type: 'linear', position: 'right', title: { display: true, text: 'Recovery %', color: '#94a3b8' }, min: 0, max: 100, grid: { display: false } }
-                    }
-                  }}
-                />
-              </div>
-            </div>
+            <ChartCard
+              title="Daily Commercial Bromine Production (kg Br2 Produced)"
+              icon="fa-solid fa-chart-column text-cyan-400"
+              className="glass-card p-5 rounded-2xl border border-white/10 space-y-3"
+              chartHeight="h-72"
+            >
+              <Bar
+                data={dailyChartData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  scales: {
+                    y: { title: { display: true, text: 'Bromine Produced (kg)', color: '#94a3b8' } },
+                    y1: { type: 'linear', position: 'right', title: { display: true, text: 'Recovery %', color: '#94a3b8' }, min: 0, max: 100, grid: { display: false } }
+                  }
+                }}
+              />
+            </ChartCard>
 
             {/* Produced vs Available Scatter */}
-            <div className="glass-card p-5 rounded-2xl border border-white/10 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <i className="fa-solid fa-chart-line text-emerald-400"></i>
-                Produced Bromine vs Available Feed (kg)
-              </h4>
-              <div className="h-72">
-                <Scatter
-                  data={scatterData}
-                  options={{
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                      x: { title: { display: true, text: 'Available Bromine (kg Br2 in Bittern)', color: '#94a3b8' } },
-                      y: { title: { display: true, text: 'Produced Bromine (kg Br2)', color: '#94a3b8' } }
-                    }
-                  }}
-                />
-              </div>
-            </div>
+            <ChartCard
+              title="Produced Bromine vs Available Feed (kg)"
+              icon="fa-solid fa-chart-line text-emerald-400"
+              className="glass-card p-5 rounded-2xl border border-white/10 space-y-3"
+              chartHeight="h-72"
+            >
+              <Scatter
+                data={scatterData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  scales: {
+                    x: { title: { display: true, text: 'Available Bromine (kg Br2 in Bittern)', color: '#94a3b8' } },
+                    y: { title: { display: true, text: 'Produced Bromine (kg Br2)', color: '#94a3b8' } }
+                  }
+                }}
+              />
+            </ChartCard>
 
             {/* Monthly Mass Balance Closure Stack */}
-            <div className="glass-card p-5 rounded-2xl border border-white/10 space-y-3 lg:col-span-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <i className="fa-solid fa-layer-group text-purple-400"></i>
-                Monthly Mass Distribution (Produced % vs Effluent Loss % vs Unaccounted %)
-              </h4>
-              <div className="h-64">
-                <Bar
-                  data={closureChartData}
-                  options={{
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                      x: { stacked: true },
-                      y: { stacked: true, title: { display: true, text: 'Mass Fraction %', color: '#94a3b8' }, min: 0, max: 120 }
-                    }
-                  }}
-                />
-              </div>
-            </div>
+            <ChartCard
+              title="Monthly Mass Distribution (Produced % vs Effluent Loss % vs Unaccounted %)"
+              icon="fa-solid fa-layer-group text-purple-400"
+              className="glass-card p-5 rounded-2xl border border-white/10 space-y-3 lg:col-span-2"
+              chartHeight="h-64"
+            >
+              <Bar
+                data={closureChartData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, title: { display: true, text: 'Mass Fraction %', color: '#94a3b8' }, min: 0, max: 120 }
+                  }
+                }}
+              />
+            </ChartCard>
           </div>
         </div>
       )}
@@ -870,6 +899,14 @@ export default function MassBalancePage() {
           </div>
         </div>
       )}
+
+      {/* Universal 5-Min Telemetry Modal */}
+      <Telemetry5MinModal
+        isOpen={showTelemetryModal}
+        onClose={() => setShowTelemetryModal(false)}
+        initialDate={dateTo || dateFrom || '2026-04-15'}
+        initialPlant={selectedPlant !== 'ALL' ? selectedPlant : 'S-3'}
+      />
     </div>
   )
 }

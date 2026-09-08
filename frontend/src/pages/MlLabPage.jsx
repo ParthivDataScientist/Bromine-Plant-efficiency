@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import ChartCard from '../components/ChartCard'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -571,17 +572,12 @@ export default function MlLabPage() {
       {/* Grid: SECTION F (Live Prediction Curve) & SECTION G (Plant Intelligence) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* SECTION F: Shift Live Prediction Evolution Curve */}
-        <div className="glass-card p-6 rounded-2xl border border-white/10 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <i className="fa-solid fa-chart-line text-cyan-400"></i>
-                Section F — Live Shift Prediction Progression Curve
-              </h2>
-              <p className="text-xs text-slate-400">Watch prediction precision sharpen as early shift telemetry arrives.</p>
-            </div>
-
-            {/* Selectors */}
+        <ChartCard
+          title="Section F — Live Shift Prediction Progression Curve"
+          subtitle="Watch prediction precision sharpen as early shift telemetry arrives."
+          icon="fa-solid fa-chart-line text-cyan-400"
+          className="glass-card p-6 rounded-2xl border border-white/10 space-y-4"
+          headerRight={
             <div className="flex items-center gap-2">
               <select
                 value={explorerPlant}
@@ -605,9 +601,10 @@ export default function MlLabPage() {
                 className="bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-xs text-white"
               />
             </div>
-          </div>
-
-          <div className="h-[320px] w-full">
+          }
+          chartHeight="h-[320px]"
+        >
+          <div className="flex-1 w-full min-h-[300px]">
             <Line
               data={progressionChartData}
               options={{
@@ -630,7 +627,7 @@ export default function MlLabPage() {
               }}
             />
           </div>
-        </div>
+        </ChartCard>
 
         {/* SECTION G: Plant-Level Intelligence Diagnostics */}
         <div className="glass-card p-6 rounded-2xl border border-white/10 space-y-4">
@@ -706,13 +703,13 @@ export default function MlLabPage() {
         </div>
 
         {/* Feature Ranking */}
-        <div className="glass-card p-6 rounded-2xl border border-white/10 space-y-4">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-            <i className="fa-solid fa-ranking-star text-cyan-400"></i>
-            Shift Planning Predictive Associations
-          </h2>
-
-          <div className="h-[240px] w-full">
+        <ChartCard
+          title="Shift Planning Predictive Associations"
+          icon="fa-solid fa-ranking-star text-cyan-400"
+          className="glass-card p-6 rounded-2xl border border-white/10 space-y-4"
+          chartHeight="h-[240px]"
+        >
+          <div className="flex-1 w-full min-h-[220px]">
             <Bar
               data={fiChartData}
               options={{
@@ -736,7 +733,7 @@ export default function MlLabPage() {
               }}
             />
           </div>
-        </div>
+        </ChartCard>
       </div>
     </div>
   )

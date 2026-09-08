@@ -18,7 +18,10 @@ from backend.app.routers import (
     ml_production_routes,
     ml_refinement_routes,
     ml_prescriptive_routes,
-    ml_simplified_routes
+    ml_simplified_routes,
+    telemetry,
+    ingestion,
+    shift_patterns
 )
 
 app = FastAPI(
@@ -48,6 +51,9 @@ app.include_router(ml_production_routes.router)
 app.include_router(ml_refinement_routes.router)
 app.include_router(ml_prescriptive_routes.router)
 app.include_router(ml_simplified_routes.router)
+app.include_router(telemetry.router)
+app.include_router(ingestion.router)
+app.include_router(shift_patterns.router)
 
 # Serve Frontend static build files if available
 FRONTEND_DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "frontend", "dist")

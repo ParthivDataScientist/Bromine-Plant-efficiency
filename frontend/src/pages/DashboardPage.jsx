@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import FilterBar from '../components/FilterBar'
 import KpiCards from '../components/KpiCards'
+import Telemetry5MinModal from '../components/Telemetry5MinModal'
 import { Chart, Line, Bar } from 'react-chartjs-2'
+import ChartCard from '../components/ChartCard'
 
 export default function DashboardPage() {
   const [filters, setFilters] = useState({
@@ -10,7 +12,8 @@ export default function DashboardPage() {
     plants: 'S-3,S-4,S-5,S-6,S-7,S-8,S-9,S-10',
     shifts: 'Shift 1,Shift 2,Shift 3',
     granularity: 'day',
-    status: 'All'
+    status: 'All',
+    regime: 'STEADY_STATE'
   })
 
   const [inputMode, setInputMode] = useState('daily') // 'daily' | 'spec'
@@ -20,11 +23,12 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false)
 
-  const fetchData = () => {
+  const fetchData = (customFilters = filters) => {
     setLoading(true)
     setError(null)
-    const query = new URLSearchParams(filters).toString()
+    const query = new URLSearchParams(customFilters).toString()
     fetch(`/api/dashboard?${query}`)
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
@@ -292,34 +296,7 @@ export default function DashboardPage() {
     }
   }
 
-  // 2. Available vs Produced Data
-  const availVSprodData = {
-    labels,
-    datasets: [
-      {
-        label: 'Bromine Available in Bittern (MT)',
-        data: (section1.available_bromine || []).map(v => v ? +(v / 1000).toFixed(2) : 0),
-        borderColor: '#38bdf8',
-        backgroundColor: 'rgba(56, 189, 248, 0.08)',
-        fill: true,
-        tension: 0.35,
-        borderWidth: 2,
-        pointRadius: 2,
-      },
-      {
-        label: 'Bromine Produced (MT)',
-        data: (section1.produced_bromine || []).map(v => v ? +(v / 1000).toFixed(2) : 0),
-        borderColor: '#34d399',
-        backgroundColor: 'rgba(52, 211, 153, 0.08)',
-        fill: true,
-        tension: 0.35,
-        borderWidth: 2,
-        pointRadius: 2,
-      }
-    ]
-  }
-
-  // 3. Specific Consumptions per MT Bromine & Recovery % Overlay Data
+  // 2. Specific Consumptions per MT Bromine calculations
   const prodKg  = section1.produced_bromine || []
   const clKg    = section1.chlorine_consumption || []
   const acidKg  = section1.acid_consumption || []
@@ -332,181 +309,7 @@ export default function DashboardPage() {
   const specSo2   = so2Kg.map((v, i) => (prodKg[i] > 0) ? +((v / (prodKg[i] / 1000)).toFixed(1)) : 0)
   const specWater = waterM3.map((v, i) => (prodKg[i] > 0) ? +((v / (prodKg[i] / 1000)).toFixed(1)) : 0)
 
-  const singleComboData = {
-    labels,
-    datasets: [
-      {
-        type: 'bar',
-        label: 'Chlorine (kg / MT Br₂)',
-        data: specCl,
-        backgroundColor: 'rgba(56, 189, 248, 0.85)',
-        borderColor: '#38bdf8',
-        borderWidth: 1.5,
-        borderRadius: 4,
-        yAxisID: 'y_cons',
-        order: 2,
-        datalabels: {
-          display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0,
-          anchor: 'end',
-          align: 'top',
-          color: '#eef0f7',
-          font: { size: 9, weight: '700' },
-          formatter: (v) => v != null && v > 0 ? (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0)) : '',
-          backgroundColor: 'rgba(15, 20, 35, 0.85)',
-          borderRadius: 3,
-          padding: { top: 1, bottom: 1, left: 3, right: 3 }
-        }
-      },
-      {
-        type: 'bar',
-        label: 'Acid (kg / MT Br₂)',
-        data: specAcid,
-        backgroundColor: 'rgba(167, 139, 250, 0.85)',
-        borderColor: '#a78bfa',
-        borderWidth: 1.5,
-        borderRadius: 4,
-        yAxisID: 'y_cons',
-        order: 2,
-        datalabels: {
-          display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0,
-          anchor: 'end',
-          align: 'top',
-          color: '#eef0f7',
-          font: { size: 9, weight: '700' },
-          formatter: (v) => v != null && v > 0 ? (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0)) : '',
-          backgroundColor: 'rgba(15, 20, 35, 0.85)',
-          borderRadius: 3,
-          padding: { top: 1, bottom: 1, left: 3, right: 3 }
-        }
-      },
-      {
-        type: 'bar',
-        label: 'SO₂ (kg / MT Br₂)',
-        data: specSo2,
-        backgroundColor: 'rgba(245, 158, 11, 0.85)',
-        borderColor: '#f59e0b',
-        borderWidth: 1.5,
-        borderRadius: 4,
-        yAxisID: 'y_cons',
-        order: 2,
-        datalabels: {
-          display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0,
-          anchor: 'end',
-          align: 'top',
-          color: '#eef0f7',
-          font: { size: 9, weight: '700' },
-          formatter: (v) => v != null && v > 0 ? (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0)) : '',
-          backgroundColor: 'rgba(15, 20, 35, 0.85)',
-          borderRadius: 3,
-          padding: { top: 1, bottom: 1, left: 3, right: 3 }
-        }
-      },
-      {
-        type: 'bar',
-        label: 'Water (m³ / MT Br₂)',
-        data: specWater,
-        backgroundColor: 'rgba(99, 102, 241, 0.85)',
-        borderColor: '#6366f1',
-        borderWidth: 1.5,
-        borderRadius: 4,
-        yAxisID: 'y_cons',
-        order: 2,
-        datalabels: {
-          display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0,
-          anchor: 'end',
-          align: 'top',
-          color: '#eef0f7',
-          font: { size: 9, weight: '700' },
-          formatter: (v) => v != null && v > 0 ? (v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v.toFixed(0)) : '',
-          backgroundColor: 'rgba(15, 20, 35, 0.85)',
-          borderRadius: 3,
-          padding: { top: 1, bottom: 1, left: 3, right: 3 }
-        }
-      },
-      {
-        type: 'line',
-        label: 'Recovery Efficiency (%)',
-        data: recov,
-        borderColor: '#34d399',
-        backgroundColor: '#34d399',
-        fill: false,
-        tension: 0.3,
-        borderWidth: 3,
-        pointStyle: 'circle',
-        pointRadius: 4,
-        pointBackgroundColor: '#34d399',
-        pointBorderColor: '#ffffff',
-        pointBorderWidth: 1.5,
-        yAxisID: 'y_rec',
-        order: 1,
-        datalabels: {
-          display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0,
-          anchor: 'end',
-          align: 'top',
-          offset: 6,
-          color: '#ffffff',
-          font: { size: 9, weight: '700' },
-          formatter: (val) => val != null && val > 0 ? Number(val).toFixed(1) + '%' : '',
-          backgroundColor: 'rgba(6, 78, 59, 0.9)',
-          borderColor: '#34d399',
-          borderWidth: 1,
-          borderRadius: 4,
-          padding: { top: 2, bottom: 2, left: 4, right: 4 }
-        }
-      }
-    ]
-  }
-
-  const singleComboOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    layout: { padding: { top: 36, bottom: 24, right: 16 } },
-    plugins: {
-      legend: {
-        display: true,
-        position: 'top',
-        labels: { color: '#eef0f7', font: { size: 11, weight: '600' }, usePointStyle: true }
-      },
-      tooltip: {
-        backgroundColor: 'rgba(8,11,18,0.95)',
-        borderColor: 'rgba(255,255,255,0.12)',
-        borderWidth: 1,
-        padding: 12,
-        callbacks: {
-          label: (ctx) => {
-            if (ctx.dataset.yAxisID === 'y_rec') {
-              return ` ${ctx.dataset.label}: ${Number(ctx.raw).toFixed(2)}%`
-            }
-            return ` ${ctx.dataset.label}: ${Number(ctx.raw).toLocaleString()} per MT Br₂`
-          }
-        }
-      }
-    },
-    scales: {
-      x: { ticks: { color: '#8b95b0', font: { weight: '600' }, maxTicksLimit: 15 }, grid: { color: 'rgba(255,255,255,0.05)' } },
-      y_cons: {
-        type: 'linear',
-        position: 'left',
-        ticks: {
-          color: '#8b95b0',
-          callback: (val) => val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val
-        },
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        title: { display: true, text: 'Consumption per MT Bromine (kg/MT & m³/MT)', color: '#8b95b0', font: { size: 11, weight: '600' } }
-      },
-      y_rec: {
-        type: 'linear',
-        position: 'right',
-        min: 0,
-        max: 105,
-        ticks: { color: '#34d399', callback: (val) => val + '%' },
-        grid: { drawOnChartArea: false },
-        title: { display: true, text: 'Recovery Efficiency (%)', color: '#34d399', font: { size: 11, weight: '600' } }
-      }
-    }
-  }
-
-  // 4. All Input Elements Consumptions & Process Recovery Correlation Data
+  // 3. All Input Elements Consumptions & Process Recovery Correlation Data
   const isInputDaily = inputMode === 'daily'
   const clData    = isInputDaily ? clKg : specCl
   const acidData  = isInputDaily ? acidKg : specAcid
@@ -734,158 +537,84 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <FilterBar filters={filters} setFilters={setFilters} onApply={fetchData} />
-      <KpiCards kpi={kpi} />
+      <div className="relative z-30">
+        <FilterBar
+          filters={filters}
+          setFilters={setFilters}
+          onApply={() => fetchData(filters)}
+          regime={filters.regime}
+          onRegimeChange={(newRegime) => {
+            const next = { ...filters, regime: newRegime }
+            setFilters(next)
+            fetchData(next)
+          }}
+        />
+      </div>
+      <div className="relative z-10">
+        <KpiCards kpi={kpi} />
+      </div>
 
       {/* Hero Row A: Primary 4-in-1 Executive Combo Chart (Produced, Available, Recovery Index, Bittern GPL) */}
-      <div className="glass-card p-5 mb-6 border-cyan-500/30">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <i className="fa-solid fa-chart-column text-cyan-400"></i>
-              Executive Overview — Bromine Produced, Available, Recovery Index &amp; Bittern GPL
-            </h3>
-            <p className="text-xs text-slate-400">
-              Bromine Available (MT) &amp; Produced (MT) [Bars, Left Axis], Recovery Index % [Amber Line, Right Axis 1] &amp; Bittern GPL [Purple Line, Right Axis 2]
-            </p>
-          </div>
-          <span className="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
-            Primary 4-in-1 Combo
-          </span>
-        </div>
-        <div className="h-[420px]">
-          <Chart type="bar" data={yieldAndGplComboData} options={yieldAndGplComboOptions} />
-        </div>
-      </div>
+      <ChartCard
+        className="glass-card p-5 mb-6 border-cyan-500/30"
+        title="Executive Overview — Bromine Produced, Available, Recovery Index & Bittern GPL"
+        subtitle="Bromine Available (MT) & Produced (MT) [Bars, Left Axis], Recovery Index % [Amber Line, Right Axis 1] & Bittern GPL [Purple Line, Right Axis 2]"
+        icon="fa-chart-column"
+        iconColor="text-cyan-400"
+        badge="Primary 4-in-1 Combo"
+        chartHeight="h-[420px]"
+        headerRight={
+          <button
+            type="button"
+            onClick={() => setIsTelemetryModalOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors"
+            title="Open 15-Minute Resolution Telemetry"
+          >
+            <i className="fa-solid fa-clock-rotate-left text-cyan-400 text-xs"></i>
+            <span>15-Min Telemetry</span>
+          </button>
+        }
+      >
+        <Chart type="bar" data={yieldAndGplComboData} options={yieldAndGplComboOptions} />
+      </ChartCard>
 
       {/* Row A.5: All Input Elements Consumptions & Process Recovery Correlation */}
-      <div className="glass-card p-5 mb-6 border-emerald-500/30">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <i className="fa-solid fa-chart-line text-emerald-400"></i>
-              All Input Elements Consumptions &amp; Recovery Efficiency Correlation
-            </h3>
-            <p className="text-xs text-slate-400">
-              Daily Chlorine (kg), Acid (kg), SO₂ (kg) &amp; Water (m³) Consumptions vs Recovery Efficiency % &amp; Bittern GPL (g/L)
-            </p>
+      <ChartCard
+        className="glass-card p-5 mb-6 border-emerald-500/30"
+        title="All Input Elements Consumptions & Recovery Efficiency Correlation"
+        subtitle="Daily Chlorine (kg), Acid (kg), SO₂ (kg) & Water (m³) Consumptions vs Recovery Efficiency % & Bittern GPL (g/L)"
+        icon="fa-chart-line"
+        iconColor="text-emerald-400"
+        badge="Process Correlation"
+        badgeColor="bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+        chartHeight="h-[420px]"
+        headerRight={
+          <div className="flex items-center bg-slate-900/80 p-1 rounded-lg border border-white/10 text-xs">
+            <button
+              type="button"
+              onClick={() => setInputMode('daily')}
+              className={`px-3 py-1 rounded-md font-bold transition-all ${
+                inputMode === 'daily' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Daily Absolute (kg/m³)
+            </button>
+            <button
+              type="button"
+              onClick={() => setInputMode('spec')}
+              className={`px-3 py-1 rounded-md font-bold transition-all ${
+                inputMode === 'spec' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Consumption per MT Br₂
+            </button>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center bg-slate-900/80 p-1 rounded-lg border border-white/10 text-xs">
-              <button
-                type="button"
-                onClick={() => setInputMode('daily')}
-                className={`px-3 py-1 rounded-md font-bold transition-all ${
-                  inputMode === 'daily' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Daily Absolute (kg/m³)
-              </button>
-              <button
-                type="button"
-                onClick={() => setInputMode('spec')}
-                className={`px-3 py-1 rounded-md font-bold transition-all ${
-                  inputMode === 'spec' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Consumption per MT Br₂
-              </button>
-            </div>
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-              Process Correlation
-            </span>
-          </div>
-        </div>
-        <div className="h-[420px]">
-          <Chart type="bar" data={inputElementsComboData} options={inputElementsComboOptions} />
-        </div>
-      </div>
+        }
+      >
+        <Chart type="bar" data={inputElementsComboData} options={inputElementsComboOptions} />
+      </ChartCard>
 
-      {/* Row B: Available vs Produced & Recovery Line */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <i className="fa-solid fa-chart-area text-cyan-400"></i>
-                Bromine Available vs Produced Trend
-              </h3>
-              <p className="text-xs text-slate-400">Metric Tons of Bromine available in Bittern vs actual yield</p>
-            </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              Yield Trend
-            </span>
-          </div>
-          <div className="h-[300px]">
-            <Line data={availVSprodData} options={{ responsive: true, maintainAspectRatio: false }} />
-          </div>
-        </div>
-
-        {/* Plant Summary Table */}
-        <div className="glass-card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <i className="fa-solid fa-list-check text-emerald-400"></i>
-                Plant Performance Summary Rankings
-              </h3>
-              <p className="text-xs text-slate-400">Ranked by Recovery Efficiency (%) across selected period</p>
-            </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              8 Plants
-            </span>
-          </div>
-          <div className="overflow-x-auto max-h-[300px]">
-            <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 bg-slate-900/60 uppercase text-[10px] sticky top-0">
-                <tr>
-                  <th className="p-2.5">Plant</th>
-                  <th className="p-2.5">Recovery %</th>
-                  <th className="p-2.5">Produced (MT)</th>
-                  <th className="p-2.5">Uptime %</th>
-                  <th className="p-2.5">Bittern GPL</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {(section5 || []).map((p) => (
-                  <tr key={p.plant_id} className="hover:bg-white/5 transition-colors">
-                    <td className="p-2.5 font-bold text-white">{p.plant_id}</td>
-                    <td className={`p-2.5 font-bold ${p.recovery_pct >= 60 ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {p.recovery_pct.toFixed(1)}%
-                    </td>
-                    <td className="p-2.5 font-semibold text-slate-300">{(p.production_kg / 1000).toFixed(2)} MT</td>
-                    <td className="p-2.5 text-slate-400">{p.availability_pct.toFixed(1)}%</td>
-                    <td className="p-2.5 text-slate-400">{p.avg_bittern_gpl.toFixed(3)} g/L</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* Row C: Single Daily Combo Chart (Consumptions per MT Bromine + Recovery %) */}
-      <div className="glass-card p-5 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <i className="fa-solid fa-chart-line text-emerald-400"></i>
-              Consumptions per MT Bromine &amp; Recovery Efficiency % Trend Overlay
-            </h3>
-            <p className="text-xs text-slate-400">
-              Chlorine (kg/MT), Acid (kg/MT), SO₂ (kg/MT) &amp; Water (m³/MT) Consumptions per MT Br₂ (Bars, Left Y-Axis) &amp; Recovery Efficiency % (Plain Line, Right Y-Axis)
-            </p>
-          </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            Single Combo
-          </span>
-        </div>
-        <div className="h-[380px]">
-          <Chart type="bar" data={singleComboData} options={singleComboOptions} />
-        </div>
-      </div>
-
-      {/* Row D: Comprehensive Operational Driver Correlation Heatmap & Statistical Evidence Matrix */}
+      {/* Comprehensive Operational Driver Correlation Heatmap & Statistical Evidence Matrix */}
       {corrDrivers.length > 0 && (
         <div className="glass-card p-5 mb-6 border-purple-500/30">
           {/* Header & Controls */}
@@ -1063,6 +792,14 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* Universal 5-Min Telemetry Modal */}
+      <Telemetry5MinModal
+        isOpen={isTelemetryModalOpen}
+        onClose={() => setIsTelemetryModalOpen(false)}
+        initialDate={filters.date_to || filters.date_from || '2026-04-15'}
+        initialPlant={(filters.plants ? filters.plants.split(',')[0] : 'S-3')}
+      />
     </div>
   )
 }

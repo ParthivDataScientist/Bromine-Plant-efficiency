@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react'
+import Telemetry5MinModal from '../components/Telemetry5MinModal'
+import ChartCard from '../components/ChartCard'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -25,19 +27,21 @@ ChartJS.register(
 
 export default function MlPerformancePage() {
   const [selectedPlant, setSelectedPlant] = useState('S-3')
+  const [selectedRegime, setSelectedRegime] = useState('STEADY_STATE')
   const [viewSplit, setViewSplit] = useState('ALL') // 'ALL', 'TRAIN', 'TEST'
   const [loading, setLoading] = useState(true)
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
+  const [showTelemetryModal, setShowTelemetryModal] = useState(false)
 
   useEffect(() => {
-    fetchPerformanceData(selectedPlant)
-  }, [selectedPlant])
+    fetchPerformanceData(selectedPlant, selectedRegime)
+  }, [selectedPlant, selectedRegime])
 
-  const fetchPerformanceData = async (plant) => {
+  const fetchPerformanceData = async (plant, regime = selectedRegime) => {
     try {
       setLoading(true)
-      const res = await fetch(`/api/ml/v2/model-performance?plant_id=${encodeURIComponent(plant)}`)
+      const res = await fetch(`/api/ml/v2/model-performance?plant_id=${encodeURIComponent(plant)}&regime=${encodeURIComponent(regime)}`)
       if (!res.ok) throw new Error('Failed to load model performance')
       const json = await res.json()
       setData(json)
@@ -164,20 +168,46 @@ export default function MlPerformancePage() {
             </p>
           </div>
 
-          {/* Plant Selector Dropdown */}
-          <div className="flex items-center gap-3">
-            <label className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Evaluation Plant:</label>
-            <select
-              value={selectedPlant}
-              onChange={(e) => setSelectedPlant(e.target.value)}
-              className="bg-slate-900 border border-cyan-500/40 rounded-xl px-4 py-2 text-sm text-cyan-300 font-bold focus:outline-none focus:border-cyan-400 shadow-lg shadow-cyan-500/10"
+          {/* Dropdown Selectors: Plant & Regime & 15-Min View */}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowTelemetryModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors"
+              title="Open 15-Minute Resolution Telemetry"
             >
-              {['S-3', 'S-4', 'S-5', 'S-6', 'S-7', 'S-8', 'S-9', 'S-10', 'ALL'].map(p => (
-                <option key={p} value={p}>
-                  {p === 'ALL' ? 'All Plants Combined' : `Plant ${p}`}
-                </option>
-              ))}
-            </select>
+              <i className="fa-solid fa-clock-rotate-left text-cyan-400 text-xs"></i>
+              <span>15-Min Telemetry</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Plant:</label>
+              <select
+                value={selectedPlant}
+                onChange={(e) => setSelectedPlant(e.target.value)}
+                className="bg-slate-900 border border-cyan-500/40 rounded-xl px-3 py-1.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-400 shadow-lg shadow-cyan-500/10"
+              >
+                {['S-3', 'S-4', 'S-5', 'S-6', 'S-7', 'S-8', 'S-9', 'S-10', 'ALL'].map(p => (
+                  <option key={p} value={p}>
+                    {p === 'ALL' ? 'All Plants Combined' : `Plant ${p}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Regime:</label>
+              <select
+                value={selectedRegime}
+                onChange={(e) => setSelectedRegime(e.target.value)}
+                className="bg-slate-900 border border-cyan-500/40 rounded-xl px-3 py-1.5 text-xs text-cyan-300 font-bold focus:outline-none focus:border-cyan-400 shadow-lg shadow-cyan-500/10"
+              >
+                <option value="STEADY_STATE">Steady State (Nominal)</option>
+                <option value="ALL_VALID">All Valid Shifts</option>
+                <option value="CARRYOVER">Carryover &amp; Drainage</option>
+                <option value="ALL_RECORDS">All Historical Records</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -210,19 +240,12 @@ export default function MlPerformancePage() {
       </div>
 
       {/* SECTION B — Main Chronological Actual vs Predicted Graph */}
-      <div className="glass-card p-6 sm:p-8 rounded-2xl border border-white/10 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
-          <div>
-            <h2 className="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <i className="fa-solid fa-chart-line text-cyan-400"></i>
-              Chronological Actual vs Predicted Bromine Production
-            </h2>
-            <p className="text-xs text-slate-400">
-              Clear distinction between Historical Training fit and Unseen Test evaluation for <span className="text-cyan-300 font-semibold">{summary.plant_label}</span>.
-            </p>
-          </div>
-
-          {/* Partition Filter Buttons */}
+      <ChartCard
+        title="Chronological Actual vs Predicted Bromine Production"
+        subtitle={`Clear distinction between Historical Training fit and Unseen Test evaluation for ${summary.plant_label}.`}
+        icon="fa-solid fa-chart-line text-cyan-400"
+        className="glass-card p-6 sm:p-8 rounded-2xl border border-white/10 space-y-4"
+        headerRight={
           <div className="bg-slate-950 p-1 rounded-xl border border-white/10 flex items-center shadow-lg text-xs font-semibold">
             <button
               onClick={() => setViewSplit('ALL')}
@@ -255,10 +278,11 @@ export default function MlPerformancePage() {
               Test Partition Only (30%)
             </button>
           </div>
-        </div>
-
+        }
+        chartHeight="h-[380px]"
+      >
         {/* Legend Indicators */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs bg-slate-950/60 p-3 rounded-xl border border-white/5">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs bg-slate-950/60 p-3 rounded-xl border border-white/5 mb-3 flex-shrink-0">
           <div className="flex flex-wrap items-center gap-4">
             <span className="flex items-center gap-1.5 text-sky-300">
               <span className="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Train: Actual
@@ -281,7 +305,7 @@ export default function MlPerformancePage() {
         </div>
 
         {/* The Chart Canvas */}
-        <div className="h-[380px] w-full pt-2">
+        <div className="flex-1 w-full min-h-[340px] pt-2">
           <Line
             data={chartData}
             options={{
@@ -320,7 +344,7 @@ export default function MlPerformancePage() {
             }}
           />
         </div>
-      </div>
+      </ChartCard>
 
       {/* SECTION C & D — Evaluation Table & Interpretation */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -381,6 +405,14 @@ export default function MlPerformancePage() {
           </p>
         </div>
       </div>
+
+      {/* Universal 5-Min Telemetry Modal */}
+      <Telemetry5MinModal
+        isOpen={showTelemetryModal}
+        onClose={() => setShowTelemetryModal(false)}
+        initialDate="2026-04-15"
+        initialPlant={selectedPlant !== 'ALL' ? selectedPlant : 'S-3'}
+      />
     </div>
   )
 }

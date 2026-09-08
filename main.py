@@ -1,3 +1,5 @@
+import sys
+import argparse
 import logging
 from src.config import Config
 from src.database import DatabaseManager
@@ -15,7 +17,13 @@ logging.basicConfig(
 logger = logging.getLogger("Bromine-Pipeline")
 
 def main():
+    parser = argparse.ArgumentParser(description="Bromine DCS Data Ingestion Pipeline")
+    parser.add_argument("--target", type=str, default=None, help="Target subdirectory within RAW_DIR")
+    args = parser.parse_args()
+
     logger.info("Starting Bromine Ingestion Pipeline (OOP Refactored)...")
+    if args.target:
+        logger.info(f"Target subdirectory specified: {args.target}")
     
     # 1. Instantiate Managers
     db_manager = DatabaseManager(
@@ -32,7 +40,7 @@ def main():
     )
     
     # 3. Run Pipeline
-    pipeline.run()
+    pipeline.run(target_folder=args.target)
 
 if __name__ == "__main__":
     main()

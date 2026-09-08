@@ -1018,7 +1018,8 @@ def get_rca_raw_records(
     shifts: Optional[str] = Query(None),
     cohort: Optional[str] = Query("ALL"), # ALL, WORST, BASELINE, BEST
     limit: int = Query(100),
-    regime: Optional[str] = Query("STEADY_STATE")
+    regime: Optional[str] = Query("STEADY_STATE"),
+    gpl: Optional[str] = Query("ALL")
 ):
     """Data Traceability Endpoint: returns raw historical database records for inspection."""
     with engine.connect() as conn:

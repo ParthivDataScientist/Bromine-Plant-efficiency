@@ -1,14 +1,5 @@
 import os
-import glob
-import shutil
-import logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from src.database import DatabaseManager
-from src.parser import PlantDataParser
-
-logger = logging.getLogger("Bromine-Pipeline")
-
-import os
+import sys
 import glob
 import shutil
 import logging
@@ -51,14 +42,17 @@ class DataPipeline:
             except Exception:
                 pass
 
-    def run(self):
+    def run(self, target_folder: str = None):
         """Executes the data pipeline in hyper-fast parallel batch mode."""
         self.db_manager.initialize_database()
 
-        # Direct shallow scan of plant folders for maximum speed on network shares
-        logger.info(f"Scanning {self.raw_dir} for raw Excel files...")
+        scan_path = os.path.join(self.raw_dir, target_folder) if target_folder else self.raw_dir
+        logger.info(f"Scanning {scan_path} for raw Excel files...")
         raw_files = []
-        for root, _, filenames in os.walk(self.raw_dir):
+        for root, dirs, filenames in os.walk(scan_path):
+            dirs[:] = [d for d in dirs if 'old-delete' not in d.lower()]
+            if 'old-delete' in root.lower():
+                continue
             for fname in filenames:
                 if fname.lower().endswith(('.xls', '.xlsx')):
                     raw_files.append(os.path.join(root, fname))

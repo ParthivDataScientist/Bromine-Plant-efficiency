@@ -8,9 +8,9 @@ class Config:
     DB_PORT = "3306"
     DB_NAME = "Bromine"
     
-    BASE_DIR = r"\\192.168.7.4\Data Science\Bromine-Efficiency"
-    RAW_DIR = os.path.join(BASE_DIR, "Data", "Raw")
-    PROCESSED_DIR = os.path.join(BASE_DIR, "Data", "Processed")
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    RAW_DIR = os.path.join(BASE_DIR, "data", "Raw") if os.path.exists(os.path.join(BASE_DIR, "data", "Raw")) else os.path.join(BASE_DIR, "Data", "Raw")
+    PROCESSED_DIR = os.path.join(BASE_DIR, "data", "Processed") if os.path.exists(os.path.join(BASE_DIR, "data", "Processed")) else os.path.join(BASE_DIR, "Data", "Processed")
     LOG_FILE = os.path.join(BASE_DIR, "pipeline.log")
     
     @classmethod

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import ChartCard from '../components/ChartCard'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -606,16 +607,12 @@ export default function OptimizationLabPage() {
       {/* Grid: SECTION E (Sensitivity) & SECTION G (Historical Support) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* SECTION E — Parameter Sensitivity Response Curve */}
-        <div className="glass-card p-6 rounded-2xl border border-white/10 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <i className="fa-solid fa-chart-line text-cyan-400"></i>
-                Section E — Model Response Curve (1D Sensitivity)
-              </h2>
-              <p className="text-[11px] text-slate-400">Response under fixed context without altering other variables.</p>
-            </div>
-
+        <ChartCard
+          title="Section E — Model Response Curve (1D Sensitivity)"
+          subtitle="Response under fixed context without altering other variables."
+          icon="fa-solid fa-chart-line text-cyan-400"
+          className="glass-card p-6 rounded-2xl border border-white/10 space-y-4"
+          headerRight={
             <select
               value={selectedSensitivityParam}
               onChange={(e) => {
@@ -630,9 +627,10 @@ export default function OptimizationLabPage() {
               <option value="acid_flow_mean">Acid Flow</option>
               <option value="blower_rpm_mean">Blower RPM</option>
             </select>
-          </div>
-
-          <div className="h-[280px] w-full">
+          }
+          chartHeight="h-[280px]"
+        >
+          <div className="flex-1 w-full min-h-[260px]">
             <Line
               data={sensChartData}
               options={{
@@ -656,7 +654,7 @@ export default function OptimizationLabPage() {
               }}
             />
           </div>
-        </div>
+        </ChartCard>
 
         {/* SECTION G — Historical Data Support (k-NN) */}
         <div className="glass-card p-6 rounded-2xl border border-white/10 space-y-4">

@@ -61,6 +61,7 @@ def get_shifts(
     shift: Optional[str] = Query(None),
     closure_status: Optional[str] = Query(None),
     high_recovery_only: bool = Query(False),
+    regime: Optional[str] = Query(None),
     limit: int = Query(50, le=500),
     offset: int = Query(0, ge=0)
 ):
@@ -73,6 +74,7 @@ def get_shifts(
             shift=shift,
             closure_status=closure_status,
             high_recovery_only=high_recovery_only,
+            regime=regime,
             limit=limit,
             offset=offset
         )

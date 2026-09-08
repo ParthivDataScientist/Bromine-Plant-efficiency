@@ -33,14 +33,29 @@ class PlantDataParser:
         # 1. Parse Plant ID from folder path hierarchy
         parts = self.file_path.split(os.sep)
         plant_id = None
-        for p in parts:
+
+        # Primary check: Look for S-X or S-XX (e.g. S-3, S-10) in path components, checking closest parent first
+        for p in reversed(parts):
             m = re.search(r'\b(S-\d+)\b', p, re.IGNORECASE)
             if m:
                 plant_id = m.group(1).upper()
                 break
-            if 'PLANT' in p.upper() and 'STRIPPING' not in p.upper() and 'RAW' not in p.upper():
-                plant_id = p.replace(' PLANT', '').replace(' plant', '').strip()
+            m2 = re.search(r'\b(S\d+)\b', p, re.IGNORECASE)
+            if m2 and 'STRIPPING' not in p.upper():
+                s_num = m2.group(1).upper().replace('S', '')
+                plant_id = f"S-{s_num}"
                 break
+
+        # Fallback check: Look for 'PLANT' in folder names, ignoring project repository and system directories
+        if not plant_id:
+            for p in reversed(parts):
+                p_up = p.upper()
+                if 'PLANT' in p_up and not any(skip in p_up for skip in ['EFFICIENCY', 'STRIPPING', 'RAW', 'PROCESSED', 'DATA', 'SIGN-OFF']):
+                    cand = re.sub(r'(?i)\s*plant\s*', '', p).strip()
+                    if cand:
+                        plant_id = cand.upper()
+                        break
+
         if not plant_id:
             plant_id = "UNKNOWN"
 
@@ -48,32 +63,66 @@ class PlantDataParser:
         date_val = None
         shift_val = None
 
-        if df.shape[1] > 16:
-            # Check cell Row 1 Col 16 for date
-            cell_date = df.iloc[1, 16]
-            date_val = self._format_date(cell_date)
-            # Check cell Row 2 Col 16 for shift
-            cell_shift = df.iloc[2, 16]
-            if pd.notnull(cell_shift):
-                shift_val = str(cell_shift).replace('SHIFT:', '').strip()
+        # Check cells in top rows for DATE: and SHIFT:
+        for r in range(min(5, df.shape[0])):
+            for c in range(df.shape[1]):
+                cell_raw = df.iloc[r, c]
+                if pd.isnull(cell_raw):
+                    continue
+                cell_str = str(cell_raw).strip()
+                
+                # Check for DATE: label or date value
+                if not date_val and "DATE:" in cell_str.upper():
+                    remainder = re.sub(r'(?i)DATE:\s*', '', cell_str).strip()
+                    if remainder:
+                        date_val = self._format_date(remainder)
+                    if not date_val:
+                        for offset in range(1, 4):
+                            if c + offset < df.shape[1]:
+                                cand = df.iloc[r, c + offset]
+                                if pd.notnull(cand) and str(cand).strip():
+                                    parsed_cand = self._format_date(cand)
+                                    if parsed_cand:
+                                        date_val = parsed_cand
+                                        break
+                
+                # Check for SHIFT: label or shift value
+                if not shift_val and "SHIFT:" in cell_str.upper():
+                    remainder = re.sub(r'(?i)SHIFT:\s*', '', cell_str).strip()
+                    m_sh = re.search(r'(?:Shift\s*)?(\d+)', remainder, re.IGNORECASE)
+                    if m_sh and remainder != "":
+                        shift_val = f"Shift {m_sh.group(1)}"
+                    if not shift_val:
+                        for offset in range(1, 4):
+                            if c + offset < df.shape[1]:
+                                cand = df.iloc[r, c + offset]
+                                if pd.notnull(cand) and str(cand).strip():
+                                    cand_str = str(cand).strip()
+                                    m_cand = re.search(r'(?:Shift\s*)?(\d+)', cand_str, re.IGNORECASE)
+                                    if m_cand:
+                                        shift_val = f"Shift {m_cand.group(1)}"
+                                        break
 
-        # Fallback parsing
+        # Fallback date parsing from filename/path
         if not date_val:
             date_val = self._format_date(None)
-        if not shift_val:
-            for p in parts:
-                if 'SHIFT' in p.upper():
-                    shift_val = p.strip()
-                    break
+
+        # Fallback shift parsing: prioritize filename then closest parent folders
+        if not shift_val or not re.search(r'Shift\s*\d+', shift_val, re.IGNORECASE):
+            match = re.search(r'Shift\s*(\d+)', self.filename, re.IGNORECASE)
+            if match:
+                shift_val = f"Shift {match.group(1)}"
+            else:
+                for p in reversed(parts):
+                    m = re.search(r'\bShift\s*(\d+)\b', p, re.IGNORECASE)
+                    if m:
+                        shift_val = f"Shift {m.group(1)}"
+                        break
             if not shift_val:
-                match = re.search(r'Shift(\d+)', self.filename, re.IGNORECASE)
-                if match:
-                    shift_val = f"Shift {match.group(1)}"
-                else:
-                    shift_val = "Unknown Shift"
+                shift_val = "Unknown Shift"
 
         if not date_val:
-            raise ValueError("Could not parse date from cells or filename.")
+            raise ValueError(f"Could not parse date from cells or filename for {self.filename}.")
 
         # 2b. Parse Bittern GPL, Supervisor, and Operator from top rows
         bittern_gpl_val = None
@@ -353,21 +402,23 @@ class PlantDataParser:
                 p1, p2, p3 = int(match.group(1)), int(match.group(2)), int(match.group(3))
                 # Standardize Month based on directory cues if available
                 parts = self.file_path.split(os.sep)
+                month_map = {
+                    'JAN': '01', 'FEB': '02', 'MAR': '03', 'APR': '04',
+                    'MAY': '05', 'JUN': '06', 'JUL': '07', 'AUG': '08',
+                    'SEP': '09', 'OCT': '10', 'NOV': '11', 'DEC': '12'
+                }
                 month_folder = ""
                 for p in parts:
-                    if 'APRIL' in p.upper():
-                        month_folder = "04"
-                    elif 'MAY' in p.upper():
-                        month_folder = "05"
-                    elif 'JUNE' in p.upper():
-                        month_folder = "06"
+                    p_up = p.upper()
+                    for m_name, m_num in month_map.items():
+                        if m_name in p_up:
+                            month_folder = m_num
+                            break
+                    if month_folder:
+                        break
                 
-                if month_folder == "04" and p1 == 4:
-                    return f"{p3}-04-{p2:02d}"
-                elif month_folder == "05" and p1 == 5:
-                    return f"{p3}-05-{p2:02d}"
-                elif month_folder == "06" and p1 == 6:
-                    return f"{p3}-06-{p2:02d}"
+                if month_folder:
+                    return f"{p3}-{month_folder}-{p2:02d}"
                 else:
                     return f"{p3}-{p1:02d}-{p2:02d}"
             except Exception as e:

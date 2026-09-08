@@ -9,8 +9,13 @@ import time
 import subprocess
 import webbrowser
 
-# ── Ensure Root Directory in sys.path ──────────────────────────────────────────
-ROOT_DIR     = os.path.dirname(os.path.abspath(__file__))
+# ── Auto-delegate to .venv Python if available ────────────────────────────────
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+venv_python = os.path.join(ROOT_DIR, ".venv", "Scripts", "python.exe")
+if os.path.exists(venv_python) and os.path.abspath(sys.executable).lower() != os.path.abspath(venv_python).lower():
+    os.environ["PYTHONPATH"] = ROOT_DIR
+    sys.exit(subprocess.call([venv_python, os.path.abspath(__file__)] + sys.argv[1:]))
+
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
@@ -50,8 +55,23 @@ def kill_port(port: int) -> None:
 # ── Build React SPA ────────────────────────────────────────────────────────────
 def build_frontend() -> bool:
     dist_index = os.path.join(FRONTEND_DIR, "dist", "index.html")
-    if os.path.exists(dist_index) and "--rebuild" not in sys.argv:
-        log("BUILD", "Pre-built frontend found in dist/. Fast launch enabled.", GREEN)
+    needs_rebuild = "--rebuild" in sys.argv
+
+    if not needs_rebuild and os.path.exists(dist_index):
+        try:
+            dist_mtime = os.path.getmtime(dist_index)
+            for root, _, files in os.walk(os.path.join(FRONTEND_DIR, "src")):
+                for f in files:
+                    if os.path.getmtime(os.path.join(root, f)) > dist_mtime:
+                        needs_rebuild = True
+                        break
+                if needs_rebuild:
+                    break
+        except Exception:
+            needs_rebuild = True
+
+    if not needs_rebuild and os.path.exists(dist_index):
+        log("BUILD", "Pre-built frontend is up-to-date in dist/. Fast launch enabled.", GREEN)
         return True
 
     log("BUILD", "Building React frontend (npm run build)...", YELLOW)
@@ -116,9 +136,8 @@ def main() -> None:
         pass
 
     try:
-        from backend.app.main import app
         import uvicorn
-        uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="info")
+        uvicorn.run("backend.app.main:app", host="0.0.0.0", port=PORT, log_level="info", reload=True)
     except Exception as e:
         log("SERVER", f"Failed to start server: {e}", RED)
 

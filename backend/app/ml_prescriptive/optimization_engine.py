@@ -36,12 +36,23 @@ MODEL_FEATURE_COLS = [
 # Cached global trained model
 _CACHED_MODEL = None
 
+import os
+import joblib
+
 def get_trained_prescriptive_model():
     """Loads or trains the base predictive model for optimization scoring."""
     global _CACHED_MODEL
     if _CACHED_MODEL is not None:
         return _CACHED_MODEL
         
+    cache_path = os.path.join(os.path.dirname(__file__), "cached_prescriptive_rf.joblib")
+    if os.path.exists(cache_path):
+        try:
+            _CACHED_MODEL = joblib.load(cache_path)
+            return _CACHED_MODEL
+        except Exception:
+            pass
+
     with engine.connect() as conn:
         df = pd.read_sql("""
             SELECT d.*
@@ -55,9 +66,13 @@ def get_trained_prescriptive_model():
     X = df_clean[MODEL_FEATURE_COLS].values
     y = df_clean['hpl_base_br2_kg'].values
     
-    m = RandomForestRegressor(n_estimators=100, max_depth=12, min_samples_split=5, random_state=42, n_jobs=-1)
+    m = RandomForestRegressor(n_estimators=45, max_depth=10, min_samples_split=5, random_state=42, n_jobs=2)
     m.fit(X, y)
     _CACHED_MODEL = m
+    try:
+        joblib.dump(m, cache_path)
+    except Exception:
+        pass
     return _CACHED_MODEL
 
 def run_prescriptive_optimization(
