@@ -217,7 +217,7 @@ export default function RcaPage() {
   const [cohortFlowSubGroup, setCohortFlowSubGroup] = useState('ALL')
   const [selectedCohortFilter, setSelectedCohortFilter] = useState('ALL') // 'ALL', 'WORST', 'BASELINE', 'BEST'
   const [cohortViewMode, setCohortViewMode] = useState('BENCHMARK') // 'BENCHMARK', 'DISTRIBUTION'
-  const [cohortOrientation, setCohortOrientation] = useState('horizontal')
+  const [cohortOrientation] = useState('vertical')
   const [selectedRegime, setSelectedRegime] = useState('STEADY_STATE')
   const [selectedGpl, setSelectedGpl] = useState('All')
   const [cohortCompareMode, setCohortCompareMode] = useState('INDIVIDUAL_BATCHES') // 'INDIVIDUAL_BATCHES' or 'COHORT_AVERAGES'
@@ -1440,56 +1440,35 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
 
     return (
     <div className="space-y-6 pb-16">
-      {/* 1. Header Banner */}
-      <div className="glass-card p-6 flex flex-wrap items-center justify-between gap-4 border-cyan-500/20">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center text-white text-lg font-bold shadow-lg shadow-cyan-500/20">
-              <i className="fa-solid fa-magnifying-glass-chart"></i>
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-white tracking-wide flex items-center gap-2">
-                Root Cause Analysis
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                  Statistical Process Analytics
-                </span>
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-300 border border-purple-500/40 flex items-center gap-1">
-                  <i className="fa-solid fa-wand-magic-sparkles text-purple-400"></i>
-                  Gemini AI Enabled
-                </span>
-              </h1>
-              <p className="text-xs text-slate-400">Historical performance analysis &amp; deviation comparison of Bromine Plant operations (All mass in MT)</p>
-            </div>
-          </div>
-        </div>
+      {/* Top Utility Actions Bar */}
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <button
+          type="button"
+          onClick={() => setShowTelemetryModal(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold transition-colors cursor-pointer shadow-sm"
+          title="Open 5-Minute Resolution Telemetry"
+        >
+          <i className="fa-solid fa-clock-rotate-left text-cyan-400 text-xs"></i>
+          <span>5-Min Telemetry</span>
+        </button>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowTelemetryModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors"
-            title="Open 5-Minute Resolution Telemetry"
-          >
-            <i className="fa-solid fa-clock-rotate-left text-cyan-400 text-xs"></i>
-            <span>5-Min Telemetry</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => setShowApiKeyModal(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-purple-500/30 text-xs font-semibold text-purple-300 transition-colors cursor-pointer shadow-sm"
+        >
+          <i className="fa-solid fa-key text-purple-400"></i>
+          <span>{aiApiKey ? 'API Key Active' : 'Configure Gemini Key'}</span>
+        </button>
 
-          <button
-            onClick={() => setShowApiKeyModal(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-950/40 hover:bg-purple-900/60 border border-purple-500/30 text-xs font-semibold text-purple-300 transition-all shadow-sm"
-          >
-            <i className="fa-solid fa-key text-purple-400"></i>
-            {aiApiKey ? 'API Key Active' : 'Configure Gemini Key'}
-          </button>
-
-          <button
-            onClick={() => handleOpenTraceability('ALL')}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-white/10 text-xs font-semibold text-cyan-300 transition-all shadow-sm"
-          >
-            <i className="fa-solid fa-database text-cyan-400"></i>
-            Audit Records ({cohort_summary.total_observations})
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => handleOpenTraceability('ALL')}
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-cyan-300 transition-colors cursor-pointer shadow-sm"
+        >
+          <i className="fa-solid fa-database text-cyan-400"></i>
+          <span>Audit Records ({cohort_summary.total_observations})</span>
+        </button>
       </div>
 
       {/* 2. Performance Classification Cohort KPI Cards follow immediately */}
@@ -1796,280 +1775,106 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
       {/* ========================================================================= */}
       {/* 5. Parameter Distribution & Multi-Cohort Benchmark Section */}
       <div className="glass-card p-6 sm:p-8 rounded-2xl border border-white/10 space-y-6">
-        {/* Card Header with Title, Mode Switch & Quick AI Triggers */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/10">
+        {/* Card Header with Title */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/10">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase tracking-wider">
-                Individual Batch Side-by-Side Comparison
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 uppercase tracking-wider">
+                Section 2
               </span>
               <span className="text-xs text-slate-400 font-mono">
-                {activeWorstBatches.length} of {allWorstBatches.length} Worst Shifts Loaded
+                {activeWorstBatches.length} Worst Shifts Loaded
               </span>
             </div>
-            <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
-              <i className="fa-solid fa-layer-group text-cyan-400"></i>
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <i className="fa-solid fa-chart-column text-cyan-400"></i>
               Process Parameter Benchmark &amp; Cohort Distribution
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Compare operating parameters and consumption envelopes across individual worst batches side-by-side against baseline benchmarks.
+              Compare actual operating parameters and consumption envelopes across worst batches side-by-side against baseline benchmarks.
             </p>
           </div>
-
-          {/* Quick RCA Graph View & AI Launchers */}
-          <div className="flex items-center bg-slate-950/90 rounded-xl p-1.5 border border-purple-500/30 shadow-lg gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setCohortCompareMode('INDIVIDUAL_BATCHES')
-                setAiAnalysisScope('ALL_WORST')
-                handleGenerateAI('ALL_WORST')
-              }}
-              disabled={aiLoading}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                cohortCompareMode === 'INDIVIDUAL_BATCHES'
-                  ? 'bg-gradient-to-r from-rose-600 to-amber-600 text-white font-black shadow-md shadow-rose-950/40 ring-1 ring-rose-400'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <i className="fa-solid fa-triangle-exclamation text-[11px] text-amber-300"></i>
-              <span>Analyze All Worst</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCohortCompareMode('COHORT_AVERAGES')
-                setSelectedCohortFilter('ALL')
-                setAiAnalysisScope('WORST_VS_BEST')
-                handleGenerateAI('WORST_VS_BEST')
-              }}
-              disabled={aiLoading}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                cohortCompareMode === 'COHORT_AVERAGES' && selectedCohortFilter === 'ALL'
-                  ? 'bg-cyan-500 text-slate-950 font-black shadow-md shadow-cyan-950/40 ring-1 ring-cyan-400'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <i className="fa-solid fa-code-compare text-cyan-400 text-[11px]"></i>
-              <span>Worst vs Best</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCohortCompareMode('COHORT_AVERAGES')
-                setSelectedCohortFilter('BEST')
-                setAiAnalysisScope('BEST_BENCHMARK')
-                handleGenerateAI('BEST_BENCHMARK')
-              }}
-              disabled={aiLoading}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                cohortCompareMode === 'COHORT_AVERAGES' && selectedCohortFilter === 'BEST'
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-950/40 ring-1 ring-emerald-400'
-                  : 'text-slate-300 hover:text-emerald-300 hover:bg-white/10'
-              }`}
-            >
-              <i className="fa-solid fa-trophy text-emerald-400 text-[11px]"></i>
-              <span>Golden Recipe</span>
-            </button>
-          </div>
         </div>
 
-        {/* ── TIER 1 CONTROLS: Category Tabs + Operating Regime + Orientation ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {PARAM_CATEGORIES.map(cat => {
-              const isActive = cohortParamCategory === cat.id
-              return (
-                <button
-                  key={`cohort-cat-${cat.id}`}
-                  type="button"
-                  onClick={() => {
-                    setCohortParamCategory(cat.id)
-                    setBatchFocusParam('ALL')
-                    if (cat.id !== 'Flows & Consumptions') setCohortFlowSubGroup('ALL')
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${
-                    isActive
-                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-md shadow-cyan-950/40'
-                      : 'bg-slate-900/60 text-slate-400 border-white/5 hover:border-white/15 hover:text-slate-200'
-                  }`}
-                >
-                  <i className={`fa-solid ${cat.icon} ${isActive ? 'text-cyan-400' : 'text-slate-500'}`}></i>
-                  <span>{cat.name}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-bold ${
-                    isActive ? 'bg-cyan-500/30 text-cyan-200' : 'bg-slate-800 text-slate-400'
-                  }`}>
-                    {cat.metrics.length}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Layout Orientation Control */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center bg-slate-900/80 p-1 rounded-xl border border-white/10 text-xs">
-              <button
-                type="button"
-                onClick={() => setCohortOrientation('horizontal')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                  cohortOrientation === 'horizontal'
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="Horizontal layout"
-              >
-                <i className="fa-solid fa-bars text-[10px]"></i>
-                H
-              </button>
-              <button
-                type="button"
-                onClick={() => setCohortOrientation('vertical')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                  cohortOrientation === 'vertical'
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="Vertical column layout"
-              >
-                <i className="fa-solid fa-chart-column text-[10px]"></i>
-                V
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* ── TIER 2 CONTROLS: Side-by-Side Batch Mode vs Cohort Averages ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/5">
-          {/* Compare Mode Toggle */}
-          <div className="flex items-center gap-2 bg-slate-950/80 p-1.5 rounded-xl border border-white/10 text-xs">
-            <button
-              type="button"
-              onClick={() => setCohortCompareMode('INDIVIDUAL_BATCHES')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
-                cohortCompareMode === 'INDIVIDUAL_BATCHES'
-                  ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-black shadow-md shadow-rose-950/40'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <i className="fa-solid fa-chart-simple text-[11px]"></i>
-              <span>Individual Batches (Side-by-Side)</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-black/40 text-slate-200">
-                {activeWorstBatches.length} Batches
+        {/* Structured Filter Controls */}
+        <div className="bg-slate-950/70 p-4 rounded-xl border border-white/10 space-y-4">
+          {/* Row 1: Parameter Category & Individual Metric Focus */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* Category Selector */}
+            <div className="lg:col-span-8 space-y-2">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fa-solid fa-filter text-cyan-400"></i>
+                1. Parameter Category
               </span>
-            </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {PARAM_CATEGORIES.map(cat => {
+                  const isActive = cohortParamCategory === cat.id
+                  return (
+                    <button
+                      key={`cohort-cat-${cat.id}`}
+                      type="button"
+                      onClick={() => {
+                        setCohortParamCategory(cat.id)
+                        setBatchFocusParam('ALL')
+                        if (cat.id !== 'Flows & Consumptions') setCohortFlowSubGroup('ALL')
+                      }}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
+                        isActive
+                          ? 'bg-cyan-500 text-slate-950 border border-cyan-400 shadow-cyan-500/20'
+                          : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 hover:text-white hover:border-slate-500'
+                      }`}
+                    >
+                      <i className={`fa-solid ${cat.icon} ${isActive ? 'text-slate-950' : 'text-slate-400'}`}></i>
+                      <span>{cat.name}</span>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-black ${
+                        isActive ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-slate-400'
+                      }`}>
+                        {cat.metrics.length}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setCohortCompareMode('COHORT_AVERAGES')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
-                cohortCompareMode === 'COHORT_AVERAGES'
-                  ? 'bg-cyan-500 text-slate-950 font-black shadow-md shadow-cyan-950/40'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <i className="fa-solid fa-chart-bar text-[11px]"></i>
-              <span>Cohort Averages</span>
-            </button>
-          </div>
-
-          {/* Batch Count Selector (When in Individual Batches Mode) */}
-          {cohortCompareMode === 'INDIVIDUAL_BATCHES' ? (
-            <div className="flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-white/10 text-xs">
-              <span className="text-[11px] text-slate-400 font-semibold">Worst Batches Count:</span>
-              {[5, 9, 15, 'ALL'].map(count => (
-                <button
-                  key={`batch-count-${count}`}
-                  type="button"
-                  onClick={() => setSelectedWorstBatchLimit(count)}
-                  className={`px-2.5 py-0.5 rounded-lg font-bold text-xs transition-all ${
-                    selectedWorstBatchLimit === count
-                      ? 'bg-rose-500 text-white shadow-sm'
-                      : 'bg-slate-950 text-slate-400 hover:text-white border border-white/5'
-                  }`}
+            {/* Individual Parameter Focus Filter */}
+            <div className="lg:col-span-4 space-y-2">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i className="fa-solid fa-bullseye text-amber-400"></i>
+                2. Individual Parameter Focus
+              </span>
+              <div className="flex items-center gap-2">
+                <select
+                  value={batchFocusParam}
+                  onChange={(e) => setBatchFocusParam(e.target.value)}
+                  className="w-full bg-slate-900 border-2 border-slate-700 hover:border-cyan-500 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs text-white font-semibold focus:outline-none transition-colors cursor-pointer"
                 >
-                  {count}
-                </button>
-              ))}
-            </div>
-          ) : (
-            /* Cohort Selection Pills in Cohort Averages Mode */
-            <div className="flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-white/10 text-xs">
-              <button
-                type="button"
-                onClick={() => setSelectedCohortFilter('ALL')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                  selectedCohortFilter === 'ALL' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                All Cohorts
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedCohortFilter('WORST')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                  selectedCohortFilter === 'WORST' ? 'bg-rose-500 text-white' : 'text-rose-400 hover:text-white'
-                }`}
-              >
-                Worst Only
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedCohortFilter('BASELINE')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                  selectedCohortFilter === 'BASELINE' ? 'bg-cyan-500 text-slate-950' : 'text-cyan-400 hover:text-white'
-                }`}
-              >
-                Baseline Only
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedCohortFilter('BEST')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                  selectedCohortFilter === 'BEST' ? 'bg-emerald-500 text-slate-950' : 'text-emerald-400 hover:text-white'
-                }`}
-              >
-                Best Only
-              </button>
-            </div>
-          )}
+                  <option value="ALL">All {activeCohortCategoryObj.name} ({activeCohortMetrics.length} Metrics)</option>
+                  {activeCohortMetrics.map(m => (
+                    <option key={`focus-opt-${m.id}`} value={m.id}>
+                      {m.name} ({m.unit})
+                    </option>
+                  ))}
+                </select>
 
-          {/* View Mode Toggle: Benchmark Bars vs All Batches Distribution */}
-          <div className="flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-white/10 text-xs">
-            <button
-              type="button"
-              onClick={() => setCohortViewMode('BENCHMARK')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                cohortViewMode === 'BENCHMARK'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <i className="fa-solid fa-chart-bar text-[11px]"></i>
-              <span>Visual Chart</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCohortViewMode('DISTRIBUTION')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                cohortViewMode === 'DISTRIBUTION'
-                  ? 'bg-purple-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <i className="fa-solid fa-table-list text-[11px]"></i>
-              <span>Raw Records Table ({cohortDistributionData?.batches?.length || (eventsData?.events || []).length})</span>
-            </button>
+                {batchFocusParam !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => setBatchFocusParam('ALL')}
+                    className="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs font-bold transition-colors cursor-pointer"
+                    title="Reset to all metrics in category"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
 
-        {/* ── TIER 3 CONTROLS: Parameter Zoom & Flow Sub-filters ── */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-950/60 border border-white/5 text-xs">
-          {/* Sub-Filters for Flows */}
-          {cohortParamCategory === 'Flows & Consumptions' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1.5 pl-1">
+          {/* Sub-Filters for Flows (only when Flows & Consumptions is selected and showing all) */}
+          {cohortParamCategory === 'Flows & Consumptions' && batchFocusParam === 'ALL' && (
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/5">
+              <span className="text-[11px] font-semibold text-slate-400 mr-1 flex items-center gap-1">
                 <i className="fa-solid fa-sliders text-cyan-400"></i> Flow Sub-Filters:
               </span>
               {FLOW_SUBGROUPS.map(sub => {
@@ -2078,99 +1883,115 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
                   <button
                     key={`cohort-flow-sub-${sub.id}`}
                     type="button"
-                    onClick={() => {
-                      setCohortFlowSubGroup(sub.id)
-                      setBatchFocusParam('ALL')
-                    }}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
+                    onClick={() => setCohortFlowSubGroup(sub.id)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                       isSubActive
-                        ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-500/50 shadow-sm'
-                        : 'bg-slate-900/60 text-slate-400 border border-white/5 hover:text-slate-200 hover:bg-slate-800'
+                        ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-400 shadow-sm'
+                        : 'bg-slate-900 text-slate-400 border border-slate-700 hover:bg-slate-800 hover:text-slate-200'
                     }`}
                   >
-                    <i className={`fa-solid ${sub.icon} text-[10px] ${isSubActive ? 'text-cyan-300' : 'text-slate-500'}`}></i>
+                    <i className={`fa-solid ${sub.icon} text-[10px]`}></i>
                     <span>{sub.name}</span>
-                    <span className={`text-[10px] px-1 rounded ${
-                      isSubActive ? 'bg-cyan-500/40 text-white' : 'bg-slate-800 text-slate-400'
-                    }`}>
-                      {sub.count}
-                    </span>
+                    <span className="text-[10px] opacity-75">({sub.count})</span>
                   </button>
                 )
               })}
-            </div>
-          ) : (
-            <div className="text-xs text-slate-400">
-              Showing active <strong>{activeCohortCategoryObj.name}</strong> parameters ({activeCohortMetrics.length} total metrics)
             </div>
           )}
 
-          {/* Parameter Focus Zoom (De-clutter tool) */}
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1">
-              <i className="fa-solid fa-magnifying-glass-plus text-amber-400"></i> Parameter Focus:
-            </span>
-            <select
-              value={batchFocusParam}
-              onChange={(e) => setBatchFocusParam(e.target.value)}
-              className="bg-slate-900 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white font-medium focus:outline-none focus:border-cyan-500"
-            >
-              <option value="ALL">All Category Parameters (Grouped)</option>
-              {activeCohortMetrics.map(m => (
-                <option key={`focus-opt-${m.id}`} value={m.id}>
-                  {m.name} ({m.unit})
-                </option>
-              ))}
-            </select>
+          {/* Row 2: Comparison Mode & Shift Count */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center pt-3 border-t border-white/5">
+            {/* Compare Mode */}
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+                3. Comparison Mode
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCohortCompareMode('INDIVIDUAL_BATCHES')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
+                    cohortCompareMode === 'INDIVIDUAL_BATCHES'
+                      ? 'bg-rose-500 text-white border border-rose-400 shadow-rose-500/20'
+                      : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <i className="fa-solid fa-chart-simple text-[11px]"></i>
+                  <span>Individual Batches (Side-by-Side)</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-black ${
+                    cohortCompareMode === 'INDIVIDUAL_BATCHES' ? 'bg-black/30 text-white' : 'bg-slate-800 text-slate-400'
+                  }`}>
+                    {activeWorstBatches.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCohortCompareMode('COHORT_AVERAGES')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
+                    cohortCompareMode === 'COHORT_AVERAGES'
+                      ? 'bg-cyan-500 text-slate-950 border border-cyan-400 shadow-cyan-500/20'
+                      : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <i className="fa-solid fa-chart-bar text-[11px]"></i>
+                  <span>Cohort Averages</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Scope / Limit Selector based on mode */}
+            <div className="space-y-1.5">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+                {cohortCompareMode === 'INDIVIDUAL_BATCHES' ? 'Worst Batches to Display:' : 'Cohort Filter:'}
+              </span>
+              {cohortCompareMode === 'INDIVIDUAL_BATCHES' ? (
+                <div className="flex items-center gap-1.5">
+                  {[5, 9, 15, 'ALL'].map(count => (
+                    <button
+                      key={`batch-count-${count}`}
+                      type="button"
+                      onClick={() => setSelectedWorstBatchLimit(count)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        selectedWorstBatchLimit === count
+                          ? 'bg-rose-500 text-white border border-rose-400 shadow-sm'
+                          : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {count === 'ALL' ? 'All Batches' : `${count} Batches`}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  {[
+                    { id: 'ALL', label: 'All Cohorts' },
+                    { id: 'WORST', label: 'Worst Only' },
+                    { id: 'BASELINE', label: 'Baseline Only' },
+                    { id: 'BEST', label: 'Best Only' }
+                  ].map(c => (
+                    <button
+                      key={`cohort-filt-${c.id}`}
+                      type="button"
+                      onClick={() => setSelectedCohortFilter(c.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        selectedCohortFilter === c.id
+                          ? 'bg-cyan-500 text-slate-950 border border-cyan-400 shadow-sm'
+                          : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* ── ACTIVE BATCHES QUICK CHIPS (Clickable) ── */}
-        {cohortCompareMode === 'INDIVIDUAL_BATCHES' && activeWorstBatches.length > 0 && (
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Active {activeWorstBatches.length} Worst Batches in Comparison (Click any to analyze):</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-                <span>Baseline Benchmark Standard (Cohort Average, N={cohortDistributionData?.counts?.baseline || overviewData?.cohort_summary?.baseline_count || 0})</span>
-              </div>
-              <div className="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span>Best Batches Golden Benchmark (Cohort Average, N={cohortDistributionData?.counts?.best || overviewData?.cohort_summary?.best_count || 0})</span>
-              </div>
-              {activeWorstBatches.map((b, i) => {
-                const isSelected = selectedEvent && selectedEvent.plant_id === b.plant_id && selectedEvent.date === b.date && selectedEvent.shift === b.shift
-                return (
-                  <button
-                    key={`chip-batch-${b.plant_id}-${b.date}-${b.shift}`}
-                    type="button"
-                    onClick={() => handleSelectEvent(b)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 border ${
-                      isSelected
-                        ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md'
-                        : 'bg-slate-900/80 text-slate-300 border-white/5 hover:border-white/20'
-                    }`}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full"
-                      style={{ backgroundColor: BATCH_COLORS[i % BATCH_COLORS.length] }}
-                    ></span>
-                    <span className="font-extrabold">{b.plant_id}</span>
-                    <span className="text-slate-400">{b.date.slice(5)} {b.shift.replace('Shift ', 'S')}</span>
-                    <span className="text-rose-400 font-mono font-black">{b.recovery_pct}%</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ── MAIN CHART OR BATCH TABLE CONTAINER ── */}
-        {cohortViewMode === 'BENCHMARK' ? (
-          <div className="space-y-6">
-            {/* Chart Canvas */}
+        {/* ── MAIN BENCHMARK CHART & MATRIX CONTAINER ── */}
+        <div className="space-y-6">
+          {/* Chart Canvas */}
             <ChartCard
               title="Cohort Benchmark Parameter Distribution"
               icon="fa-solid fa-chart-column text-rose-400"
@@ -2364,109 +2185,7 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
                 </div>
               </div>
             )}
-          </div>
-        ) : (
-          /* ── RAW BATCH RECORD EXPLORER VIEW ── */
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-slate-400">
-                Displaying individual batch telemetry across active <strong>{activeCohortCategoryObj.name}</strong> parameters. Click any batch to launch deep single-event RCA below.
-              </div>
-              <div className="w-64">
-                <input
-                  type="text"
-                  placeholder="Filter by Plant (e.g. S-6) or Date..."
-                  value={cohortBatchSearch}
-                  onChange={(e) => setCohortBatchSearch(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg bg-slate-900/90 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-            </div>
-
-            <div className="overflow-x-auto max-h-[420px] custom-scrollbar border border-white/10 rounded-xl">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-900/95 sticky top-0 z-10 text-slate-400 font-semibold border-b border-white/10">
-                  <tr>
-                    <th className="p-3">Batch Date</th>
-                    <th className="p-3">Plant</th>
-                    <th className="p-3">Shift</th>
-                    <th className="p-3 text-center">Cohort</th>
-                    <th className="p-3 text-right">Recovery %</th>
-                    {activeCohortMetrics.slice(0, 6).map(m => (
-                      <th key={`th-${m.id}`} className="p-3 text-right">
-                        {m.name}
-                      </th>
-                    ))}
-                    <th className="p-3 text-center">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {((cohortDistributionData?.batches || eventsData?.events || []).filter(b => {
-                    if (selectedCohortFilter !== 'ALL' && b.classification !== selectedCohortFilter) return false
-                    if (cohortBatchSearch) {
-                      const q = cohortBatchSearch.toLowerCase()
-                      return String(b.plant_id).toLowerCase().includes(q) || String(b.date).toLowerCase().includes(q) || String(b.shift).toLowerCase().includes(q)
-                    }
-                    return true
-                  })).slice(0, 100).map(b => {
-                    const isSelected = selectedEvent && selectedEvent.plant_id === b.plant_id && selectedEvent.date === b.date && selectedEvent.shift === b.shift
-                    return (
-                      <tr
-                        key={`cohort-row-${b.plant_id}-${b.date}-${b.shift}`}
-                        onClick={() => handleSelectEvent(b)}
-                        className={`cursor-pointer transition-colors ${
-                          isSelected
-                            ? 'bg-cyan-500/20 border-l-4 border-l-cyan-400 font-semibold text-white'
-                            : 'hover:bg-white/5 text-slate-300'
-                        }`}
-                      >
-                        <td className="p-3 font-semibold text-white">{b.date}</td>
-                        <td className="p-3 font-bold text-cyan-400">{b.plant_id}</td>
-                        <td className="p-3">{b.shift}</td>
-                        <td className="p-3 text-center">
-                          <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
-                            b.classification === 'WORST'
-                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                              : (b.classification === 'BEST'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                                  : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40')
-                          }`}>
-                            {b.classification === 'BEST' ? 'GOOD/BEST' : b.classification}
-                          </span>
-                        </td>
-                        <td className={`p-3 text-right font-extrabold ${
-                          b.classification === 'WORST' ? 'text-rose-400' : (b.classification === 'BEST' ? 'text-emerald-400' : 'text-cyan-300')
-                        }`}>
-                          {b.recovery_pct}%
-                        </td>
-                        {activeCohortMetrics.slice(0, 6).map(m => {
-                          const val = b.params ? b.params[m.id] : b[m.id]
-                          return (
-                            <td key={`td-${m.id}`} className="p-3 text-right font-mono text-slate-300">
-                              {val !== undefined && val !== null ? Number(val).toFixed(2) : '-'}
-                            </td>
-                          )
-                        })}
-                        <td className="p-3 text-center">
-                          <button
-                            type="button"
-                            className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all ${
-                              isSelected
-                                ? 'bg-cyan-500 text-slate-950 shadow-md'
-                                : 'bg-slate-800 hover:bg-cyan-600 text-white'
-                            }`}
-                          >
-                            {isSelected ? 'Investigating' : 'Analyze RCA'}
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+        </div>
       </div>
 
             {/* 6. Selected Event RCA Detailed Analysis Section */}
