@@ -234,6 +234,7 @@ export default function RcaPage() {
   const [showApiKeyModal, setShowApiKeyModal] = useState(false)
   const [aiTab, setAiTab] = useState('diagnosis') // 'diagnosis', 'kinetics', 'actions'
   const [copiedReport, setCopiedReport] = useState(false)
+  const [isDeepRcaExpanded, setIsDeepRcaExpanded] = useState(false)
 
   const getCohortFilterParam = (cohorts) => {
     if (!cohorts || cohorts.length === 0 || cohorts.length === 3) return 'ALL'
@@ -405,6 +406,7 @@ export default function RcaPage() {
 
   const handleSelectEvent = (ev) => {
     setSelectedEvent(ev)
+    setIsDeepRcaExpanded(true)
     fetchEventAnalysis(ev.plant_id, ev.date, ev.shift)
   }
 
@@ -2009,218 +2011,67 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
                 <Chart type="bar" data={cohortBarChartData} options={cohortBarChartOptions} />
               )}
             </ChartCard>
-
-            {/* ── SIDE-BY-SIDE BATCH MATRIX TABLE (OR COHORT SUMMARY TABLE) ── */}
-            {cohortCompareMode === 'INDIVIDUAL_BATCHES' ? (
-              /* SIDE-BY-SIDE INDIVIDUAL BATCHES MATRIX TABLE */
-              <div className="space-y-3 pt-2">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                    <i className="fa-solid fa-table-columns text-rose-400"></i>
-                    Individual Worst Batches Side-by-Side Matrix ({activeWorstBatches.length} Shifts)
-                  </h3>
-                  <span className="text-[11px] text-slate-400">
-                    Click any column header to investigate single-event RCA below
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-white/10 custom-scrollbar max-h-[500px]">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-950/90 text-slate-300 sticky top-0 z-10 border-b border-white/10 font-semibold">
-                      <tr>
-                        <th className="py-3 px-4 sticky left-0 z-20 bg-slate-950 border-r border-white/10 min-w-[200px]">
-                          Parameter Name
-                        </th>
-                        <th className="py-3 px-3 text-center border-r border-white/10 min-w-[70px]">
-                          Unit
-                        </th>
-                        <th className="py-3 px-3 text-right text-cyan-300 font-bold border-r border-white/10 min-w-[110px] bg-cyan-950/20">
-                          Baseline Avg
-                        </th>
-                        <th className="py-3 px-3 text-right text-emerald-300 font-bold border-r border-white/10 min-w-[110px] bg-emerald-950/20">
-                          Best Batch Avg
-                        </th>
-                        {activeWorstBatches.map((b, i) => {
-                          const isSelected = selectedEvent && selectedEvent.plant_id === b.plant_id && selectedEvent.date === b.date && selectedEvent.shift === b.shift
-                          return (
-                            <th
-                              key={`th-batch-${b.plant_id}-${b.date}-${b.shift}`}
-                              onClick={() => handleSelectEvent(b)}
-                              className={`py-2 px-3 text-right cursor-pointer transition-all min-w-[120px] ${
-                                isSelected ? 'bg-cyan-500/20 border-t-2 border-t-cyan-400 text-white' : 'hover:bg-white/5'
-                              }`}
-                            >
-                              <div className="flex items-center justify-end gap-1 font-bold text-white">
-                                <span
-                                  className="w-2 h-2 rounded-full inline-block"
-                                  style={{ backgroundColor: BATCH_COLORS[i % BATCH_COLORS.length] }}
-                                ></span>
-                                <span>{b.plant_id}</span>
-                              </div>
-                              <div className="text-[10px] text-slate-400 font-normal">
-                                {b.date.slice(5)} {b.shift.replace('Shift ', 'S')}
-                              </div>
-                              <div className="text-[11px] font-black text-rose-400 font-mono">
-                                {b.recovery_pct}% Rec
-                              </div>
-                            </th>
-                          )
-                        })}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 font-mono">
-                      {activeCohortMetrics.map(m => {
-                        const baseVal = cohortParamsMap[m.id]?.stats?.baseline?.mean ?? 0
-                        const bestVal = cohortParamsMap[m.id]?.stats?.best?.mean ?? 0
-                        return (
-                          <tr key={`matrix-row-${m.id}`} className="hover:bg-white/5 transition-colors">
-                            <td className="py-2.5 px-4 font-sans text-white font-medium sticky left-0 bg-slate-900/95 border-r border-white/10">
-                              {m.name}
-                            </td>
-                            <td className="py-2.5 px-3 text-center text-slate-400 font-sans border-r border-white/10">
-                              {m.unit}
-                            </td>
-                            <td className="py-2.5 px-3 text-right text-cyan-300 font-bold border-r border-white/10 bg-cyan-950/10">
-                              {Number(baseVal).toFixed(2)}
-                            </td>
-                            <td className="py-2.5 px-3 text-right text-emerald-300 font-bold border-r border-white/10 bg-emerald-950/10">
-                              {Number(bestVal).toFixed(2)}
-                            </td>
-                            {activeWorstBatches.map(b => {
-                              const val = b.params ? b.params[m.id] : b[m.id]
-                              const numVal = val !== undefined && val !== null ? Number(val) : 0
-                              const isSelected = selectedEvent && selectedEvent.plant_id === b.plant_id && selectedEvent.date === b.date && selectedEvent.shift === b.shift
-                              
-                              const diff = baseVal > 0 ? ((numVal - baseVal) / baseVal) * 100 : 0
-                              let devColor = 'text-slate-300'
-                              if (diff > 15) devColor = 'text-rose-400 font-bold'
-                              else if (diff < -15) devColor = 'text-amber-300 font-bold'
-
-                              return (
-                                <td
-                                  key={`td-val-${b.plant_id}-${b.date}-${b.shift}-${m.id}`}
-                                  onClick={() => handleSelectEvent(b)}
-                                  className={`py-2.5 px-3 text-right cursor-pointer transition-colors ${
-                                    isSelected ? 'bg-cyan-500/10 font-bold' : ''
-                                  } ${devColor}`}
-                                >
-                                  <div>{numVal.toFixed(2)}</div>
-                                  {baseVal > 0 && Math.abs(diff) > 10 && (
-                                    <div className="text-[9px] opacity-75 font-sans">
-                                      {diff > 0 ? `+${diff.toFixed(0)}%` : `${diff.toFixed(0)}%`}
-                                    </div>
-                                  )}
-                                </td>
-                              )
-                            })}
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ) : (
-              /* COHORT AVERAGES BENCHMARK TABLE */
-              <div className="space-y-3 pt-2">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <i className="fa-solid fa-table-list text-cyan-400"></i>
-                  {activeCohortCategoryObj.name} — Detailed Numerical Benchmark Breakdown
-                </h3>
-
-                <div className="overflow-x-auto rounded-xl border border-white/5">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950/80 text-slate-400 uppercase tracking-wider font-semibold border-b border-white/10">
-                      <tr>
-                        <th className="py-3 px-4">Parameter Name</th>
-                        <th className="py-3 px-4 text-center">Unit</th>
-                        <th className="py-3 px-4 text-right text-rose-400 font-bold">Worst Batch Avg</th>
-                        <th className="py-3 px-4 text-right text-cyan-300 font-bold">Baseline Avg</th>
-                        <th className="py-3 px-4 text-right text-emerald-400 font-bold">Good / Best Avg</th>
-                        <th className="py-3 px-4 text-right">Worst vs Base Deficit</th>
-                        <th className="py-3 px-4 text-center">Diagnostic Significance</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 font-mono">
-                      {activeCohortMetrics.map(m => {
-                        const stat = cohortParamsMap[m.id]
-                        const worstVal = stat?.stats?.worst?.mean ?? 0
-                        const baseVal = stat?.stats?.baseline?.mean ?? 0
-                        const bestVal = stat?.stats?.best?.mean ?? 0
-                        const devWorst = stat?.deviation_worst_vs_base_pct ?? 0
-
-                        let devBadge = 'bg-slate-800 text-slate-400'
-                        if (devWorst > 5) {
-                          devBadge = 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                        } else if (devWorst < -5) {
-                          devBadge = 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        }
-
-                        return (
-                          <tr key={`table-metric-${m.id}`} className="hover:bg-white/5 transition-colors">
-                            <td className="py-2.5 px-4 font-sans text-white font-medium">{m.name}</td>
-                            <td className="py-2.5 px-4 text-center text-slate-400 font-sans">{m.unit}</td>
-                            <td className="py-2.5 px-4 text-right text-rose-300 font-bold">{Number(worstVal).toFixed(2)}</td>
-                            <td className="py-2.5 px-4 text-right text-cyan-300 font-bold">{Number(baseVal).toFixed(2)}</td>
-                            <td className="py-2.5 px-4 text-right text-emerald-300 font-bold">{Number(bestVal).toFixed(2)}</td>
-                            <td className="py-2.5 px-4 text-right">
-                              <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${devBadge}`}>
-                                {devWorst > 0 ? `+${devWorst.toFixed(1)}%` : `${devWorst.toFixed(1)}%`}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-4 text-center font-sans text-[11px]">
-                              {Math.abs(devWorst) > 15 ? (
-                                <span className="text-rose-400 font-semibold flex items-center justify-center gap-1">
-                                  <i className="fa-solid fa-triangle-exclamation text-rose-400"></i> High Deviation
-                                </span>
-                              ) : Math.abs(devWorst) > 5 ? (
-                                <span className="text-amber-400 font-medium">Moderate Delta</span>
-                              ) : (
-                                <span className="text-emerald-400 font-medium">Within Envelope</span>
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
         </div>
       </div>
 
-            {/* 6. Selected Event RCA Detailed Analysis Section */}
+            {/* 6. Selected Event RCA Detailed Analysis Section (Collapsible Dropdown Accordion) */}
       {selectedEvent && (
-        <div className="space-y-6 pt-2">
-          {/* RCA Section Header & Event Comparison Summary */}
-          <div className="glass-card p-6 border-cyan-500/30">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
-              <div>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase tracking-wider">
-                  Deep Root Cause Analysis
-                </span>
-                <h2 className="text-xl font-black text-white mt-1.5 flex items-center gap-3">
-                  Event on {selectedEvent.date} ({selectedEvent.shift}) — Plant {selectedEvent.plant_id}
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Comparing selected abnormal event parameters against historical baseline and top performance operation (All mass in MT)
-                </p>
+        <div className="pt-2 space-y-4">
+          {/* Collapsible Accordion Header */}
+          <div className="glass-card p-4 border border-cyan-500/30 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center text-sm font-bold shadow-sm">
+                <i className="fa-solid fa-microscope"></i>
               </div>
-
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => handleOpenTraceability('WORST')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-cyan-300 border border-cyan-500/30 text-xs font-semibold"
-                >
-                  <i className="fa-solid fa-list-check mr-1.5"></i>
-                  View Underlying Records
-                </button>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase tracking-wider">
+                    Deep Root Cause Analysis
+                  </span>
+                  <span className="text-xs font-bold text-white">
+                    Plant {selectedEvent.plant_id} • {selectedEvent.date} ({selectedEvent.shift})
+                  </span>
+                  <span className="text-xs font-mono font-black text-rose-400">
+                    {selectedEvent.recovery_pct}% Recovery
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Detailed single-event telemetry audit, process deviations, AI diagnostics, and parameter scatter correlations
+                </p>
               </div>
             </div>
 
-            {/* Event Comparison KPI Metric Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleOpenTraceability('WORST')}
+                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 text-xs font-semibold transition-colors cursor-pointer shadow-sm"
+              >
+                <i className="fa-solid fa-database mr-1.5 text-cyan-400"></i>
+                Underlying Records
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsDeepRcaExpanded(!isDeepRcaExpanded)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer border shadow-sm ${
+                  isDeepRcaExpanded
+                    ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
+                    : 'bg-slate-900 text-cyan-300 border-cyan-500/40 hover:bg-cyan-500/10'
+                }`}
+              >
+                <span>{isDeepRcaExpanded ? 'Hide Deep RCA' : 'Show Deep Root Cause Analysis'}</span>
+                <i className={`fa-solid fa-chevron-${isDeepRcaExpanded ? 'up' : 'down'} text-[11px]`}></i>
+              </button>
+            </div>
+          </div>
+
+          {/* Deep RCA Content - Toggled via isDeepRcaExpanded */}
+          {isDeepRcaExpanded && (
+            <div className="space-y-6">
+              {/* Event Comparison KPI Metric Cards */}
+              <div className="glass-card p-6 border-cyan-500/30">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-4 rounded-xl bg-slate-900/70 border border-rose-500/30">
                 <div className="text-xs text-slate-400 mb-1">Event Bromine Recovery</div>
                 <div className="text-2xl font-black text-rose-400">{selectedEvent.recovery_pct}%</div>
@@ -2547,6 +2398,8 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
           </ChartCard>
         </div>
       )}
+    </div>
+  )}
 
       {/* 🌟 7. GEMINI AI FLEET-WIDE & SHIFT-WISE ROOT CAUSE INTELLIGENCE CARD (GLOBAL & STANDALONE) 🌟 */}
       <div id="ai-rca-section" className="glass-card p-7 border-purple-500/40 relative overflow-hidden bg-gradient-to-b from-purple-950/30 via-slate-900/90 to-slate-950/98 shadow-2xl rounded-2xl">
