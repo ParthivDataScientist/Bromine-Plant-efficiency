@@ -1,0 +1,91 @@
+version: "2.0"
+
+tables:
+  plant:
+    description: "Continuous 15-minute DCS operational sensor telemetry"
+    primary_key: "id"
+    composite_key: ["plant_id", "date", "shift", "time"]
+    columns:
+      plant_id: { type: "string", required: true }
+      date: { type: "date", required: true }
+      shift: { type: "string", required: true, allowed: ["Shift 1", "Shift 2", "Shift 3"] }
+      time: { type: "time", required: true }
+      bittern_flow: { type: "float", unit: "m3/h", min: 0.0, max: 1200.0 }
+      bittern_pres: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      chlorine_flow: { type: "float", unit: "kg/h", min: 0.0, max: 1000.0 }
+      chlorine_pres: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      water_flow: { type: "float", unit: "m3/h", min: 0.0, max: 3000.0 }
+      water_pres: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      so2_flow: { type: "float", unit: "kg/h", min: 0.0, max: 500.0 }
+      so2_pres: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      sulphur_flow: { type: "float", unit: "kg/h", min: 0.0, max: 500.0 }
+      circulation_pressure_ab1_top: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      circulation_pressure_ab1_mid: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      circulation_pressure_ab1_botm: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      circulation_pressure_ab2_top: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      circulation_pressure_ab2_mid: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      circulation_pressure_ab2_botm: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      ph_1: { type: "float", unit: "pH", min: 0.5, max: 7.0 }
+      ph_2: { type: "float", unit: "pH", min: 0.5, max: 7.0 }
+      air_pressure: { type: "float", unit: "kg/cm2", min: 0.0, max: 10.0 }
+      vibration_indicator: { type: "float", unit: "mm/s", min: 0.0, max: 25.0 }
+      manometer_suction_pressure: { type: "float", unit: "mmWC", min: -500.0, max: 500.0 }
+      manometer_discharge_pressure: { type: "float", unit: "mmWC", min: -500.0, max: 500.0 }
+      manometer_ducting_pressure: { type: "float", unit: "mmWC", min: -500.0, max: 500.0 }
+      acid_flow: { type: "float", unit: "kg/h", min: 0.0, max: 1000.0 }
+      bittern_temp: { type: "float", unit: "degC", min: 5.0, max: 60.0 }
+      bittern_pump_rpm: { type: "float", unit: "RPM", min: 0.0, max: 3000.0 }
+      bittern_pump_current: { type: "float", unit: "Amps", min: 0.0, max: 100.0 }
+      blower_rpm: { type: "float", unit: "RPM", min: 0.0, max: 3000.0 }
+      blower_current: { type: "float", unit: "Amps", min: 0.0, max: 100.0 }
+      ph_3: { type: "float", unit: "pH", min: 0.5, max: 7.0 }
+
+  plant_summary:
+    description: "Per-shift aggregated chemical consumption and bromine production summary"
+    primary_key: "id"
+    composite_key: ["plant_id", "date", "shift"]
+    columns:
+      plant_id: { type: "string", required: true }
+      date: { type: "date", required: true }
+      shift: { type: "string", required: true, allowed: ["Shift 1", "Shift 2", "Shift 3"] }
+      bittern_gpl: { type: "float", unit: "g/L", min: 0.1, max: 2.0, required: true }
+      available_bromine: { type: "float", unit: "kg", min: 0.0, max: 10000.0, required: true }
+      hpl_base_br2_kg: { type: "float", unit: "kg", min: 0.0, max: 10000.0, required: true }
+      effluent_loss: { type: "float", unit: "kg", min: 0.0, max: 5000.0 }
+      bittern_consumption: { type: "float", unit: "m3", min: 0.0, max: 15000.0 }
+      chlorine_consumption: { type: "float", unit: "kg", min: 0.0, max: 8000.0 }
+      so2_consumption: { type: "float", unit: "kg", min: 0.0, max: 5000.0 }
+      sulphur_consumption: { type: "float", unit: "kg", min: 0.0, max: 5000.0 }
+      process_water_consumption: { type: "float", unit: "m3", min: 0.0, max: 25000.0 }
+      wash_water_consumption: { type: "float", unit: "m3", min: 0.0, max: 5000.0 }
+      so2_water_consumption: { type: "float", unit: "m3", min: 0.0, max: 5000.0 }
+      acid_consumption: { type: "float", unit: "kg", min: 0.0, max: 5000.0 }
+      hpl_outlet_consumption: { type: "float", unit: "kg", min: 0.0, max: 5000.0 }
+      supervisor: { type: "string" }
+      operator: { type: "string" }
+
+header_mapping:
+  # Normalization synonyms for Excel headers
+  reaction_ph: "ph_1"
+  ph_1: "ph_1"
+  ph1: "ph_1"
+  ph_reaction: "ph_1"
+  stripped_ph: "ph_2"
+  ph_2: "ph_2"
+  ph2: "ph_2"
+  bittern_flow: "bittern_flow"
+  bittern_flow_rate: "bittern_flow"
+  chlorine_flow: "chlorine_flow"
+  cl2_flow: "chlorine_flow"
+  water_flow: "water_flow"
+  acid_flow: "acid_flow"
+  h2so4_flow: "acid_flow"
+  so2_flow: "so2_flow"
+  blower_rpm: "blower_rpm"
+  air_blower_rpm: "blower_rpm"
+  vibration: "vibration_indicator"
+  vibration_rms: "vibration_indicator"
+  bromine_produced: "hpl_base_br2_kg"
+  packed_bromine: "hpl_base_br2_kg"
+  production_kg: "hpl_base_br2_kg"
+  hpl_br2_kg: "hpl_base_br2_kg"

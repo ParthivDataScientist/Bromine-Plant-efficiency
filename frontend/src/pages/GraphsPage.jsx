@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Line, Scatter } from 'react-chartjs-2'
 import { createShiftBackgroundPlugin, ShiftHighlightControls } from '../utils/shiftBackgroundPlugin'
 import ChartCard from '../components/ChartCard'
+import { useFilters } from '../context/FilterContext'
 
 export const ALL_TELEMETRY_PARAMETERS = [
   { key: 'bittern_flow', name: 'Bittern Flow', unit: 'm³/hr', group: 'Flows', color: '#38bdf8', axis: 'y' },
@@ -46,12 +47,12 @@ export const PRESET_BUNDLES = [
   {
     name: 'Reaction & Recovery Index',
     icon: 'fa-flask-vial',
-    keys: ['bittern_flow', 'chlorine_flow', 'ph_1', 'recovery_index', 'stoich_ratio']
+    keys: ['bittern_flow', 'chlorine_flow', 'ph_1', 'ph_3', 'recovery_index', 'stoich_ratio']
   },
   {
     name: 'Reaction Stoichiometry',
     icon: 'fa-flask',
-    keys: ['bittern_flow', 'chlorine_flow', 'ph_1', 'ph_2']
+    keys: ['bittern_flow', 'chlorine_flow', 'ph_1', 'ph_2', 'ph_3']
   },
   {
     name: 'Fluid Flows',
@@ -77,12 +78,15 @@ export const PRESET_BUNDLES = [
 
 export default function GraphsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [dateMode, setDateMode] = useState('single') // 'single' | 'range'
-  const [selectedDate, setSelectedDate] = useState(searchParams.get('date') || '2026-04-15')
-  const [dateFrom, setDateFrom] = useState(searchParams.get('date_from') || '2026-04-10')
-  const [dateTo, setDateTo] = useState(searchParams.get('date_to') || '2026-04-15')
-  const [selectedPlant, setSelectedPlant] = useState(searchParams.get('plant') || 'S-3')
-  const [selectedShift, setSelectedShift] = useState('All')
+  const { filters, primaryPlant } = useFilters()
+
+  const dateMode = filters.telemetry_mode || 'single'
+  const selectedDate = searchParams.get('date') || filters.telemetry_date || filters.date_to || '2026-04-15'
+  const dateFrom = searchParams.get('date_from') || filters.telemetry_date_from || filters.date_from || '2026-04-10'
+  const dateTo = searchParams.get('date_to') || filters.telemetry_date_to || filters.date_to || '2026-04-15'
+  const selectedPlant = searchParams.get('plant') || filters.telemetry_plant || primaryPlant || 'S-3'
+  const selectedShift = filters.telemetry_shift || 'All'
+
   const [selectedKeys, setSelectedKeys] = useState(['bittern_flow', 'chlorine_flow', 'ph_1', 'recovery_index'])
   const [scatterXKey, setScatterXKey] = useState('bittern_flow')
   const [scatterYKey, setScatterYKey] = useState('chlorine_flow')
@@ -94,26 +98,6 @@ export default function GraphsPage() {
   const [availableDates, setAvailableDates] = useState([])
   const [filterSearch, setFilterSearch] = useState('')
   const [viewMode, setViewMode] = useState('timeseries') // 'timeseries' | 'scatter' | 'split'
-
-  // Load available dates
-  useEffect(() => {
-    fetch('/api/telemetry/dates')
-      .then(res => res.json())
-      .then(d => {
-        if (d.dates && d.dates.length > 0) {
-          setAvailableDates(d.dates)
-          if (!searchParams.get('date')) {
-            const latest = d.latest_date || d.dates[0]
-            setSelectedDate(latest)
-            setDateTo(latest)
-            // default dateFrom to 5 days before
-            const startIdx = Math.min(d.dates.length - 1, 5)
-            setDateFrom(d.dates[startIdx] || latest)
-          }
-        }
-      })
-      .catch(err => console.error(err))
-  }, [])
 
   // Fetch telemetry
   const fetchTelemetryData = () => {
@@ -383,91 +367,10 @@ export default function GraphsPage() {
           </div>
         </div>
 
-        {/* Controls Bar */}
-        <div className="mt-4 pt-3.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Date Mode Toggle */}
-            <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800">
-              <button
-                type="button"
-                onClick={() => setDateMode('single')}
-                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                  dateMode === 'single' ? 'bg-slate-800 text-cyan-300 font-semibold' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Single Date
-              </button>
-              <button
-                type="button"
-                onClick={() => setDateMode('range')}
-                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                  dateMode === 'range' ? 'bg-slate-800 text-cyan-300 font-semibold' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                Date Range
-              </button>
-            </div>
-
-            {/* Date Picker (Single or Range) */}
-            {dateMode === 'single' ? (
-              <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-                <span className="text-slate-400 font-medium">Target Date:</span>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-                />
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-                <span className="text-slate-400 font-medium">From:</span>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => setDateFrom(e.target.value)}
-                  className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-                />
-                <span className="text-slate-500 font-medium">To:</span>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-                />
-              </div>
-            )}
-
-            {/* Plant Selector */}
-            <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">Plant:</span>
-              <select
-                value={selectedPlant}
-                onChange={(e) => setSelectedPlant(e.target.value)}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-              >
-                {['S-3', 'S-4', 'S-5', 'S-6', 'S-7', 'S-8', 'S-9', 'S-10'].map(p => (
-                  <option key={p} value={p} className="bg-slate-900 text-slate-200">Plant {p}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Shift Selector */}
-            <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">Shift:</span>
-              <select
-                value={selectedShift}
-                onChange={(e) => setSelectedShift(e.target.value)}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="All" className="bg-slate-900 text-slate-200">All Shifts</option>
-                <option value="Shift 1" className="bg-slate-900 text-slate-200">Shift 1</option>
-                <option value="Shift 2" className="bg-slate-900 text-slate-200">Shift 2</option>
-                <option value="Shift 3" className="bg-slate-900 text-slate-200">Shift 3</option>
-              </select>
-            </div>
-
-            {/* View Mode Toggle */}
+        {/* Graph Sub-Toolbar (View Mode Toggle only - no duplicate date/plant/shift controls!) */}
+        <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400 font-semibold text-[11px]">Display Mode:</span>
             <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800">
               <button
                 type="button"

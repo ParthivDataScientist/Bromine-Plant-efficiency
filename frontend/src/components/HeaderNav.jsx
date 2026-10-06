@@ -11,7 +11,6 @@ export default function HeaderNav() {
     { path: '/ml', label: 'AI & ML Optimizer', icon: 'fa-solid fa-wand-magic-sparkles' },
     { path: '/ml/performance', label: 'Model Performance', icon: 'fa-solid fa-chart-pie' },
     { path: '/diagnostics', label: 'AI Diagnostics', icon: 'fa-solid fa-stethoscope' },
-    { path: '/extractor', label: 'Raw Data Extractor', icon: 'fa-solid fa-file-import' },
   ]
 
   return (

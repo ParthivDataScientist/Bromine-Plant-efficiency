@@ -578,6 +578,9 @@ def get_dashboard_data(
                 "bittern_gpl": s1_gpl,
                 "running_hours": s1_running_hours,
                 "recovery_pct": s1_recovery,
+                "ph_1": get_sensor_series("ph_1"),
+                "ph_2": get_sensor_series("ph_2"),
+                "ph_3": get_sensor_series("ph_3"),
                 "waterfall": waterfall,
             },
             "section2": {

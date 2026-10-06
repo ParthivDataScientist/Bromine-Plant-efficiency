@@ -1,22 +1,13 @@
 import React, { useState, useEffect } from 'react'
-import FilterBar from '../components/FilterBar'
 import KpiCards from '../components/KpiCards'
 import Telemetry5MinModal from '../components/Telemetry5MinModal'
 import { Chart, Line, Bar } from 'react-chartjs-2'
 import ChartCard from '../components/ChartCard'
+import { useFilters } from '../context/FilterContext'
 
 export default function DashboardPage() {
-  const [filters, setFilters] = useState({
-    date_from: '2026-04-01',
-    date_to: '2026-04-30',
-    plants: 'S-3,S-4,S-5,S-6,S-7,S-8,S-9,S-10',
-    shifts: 'Shift 1,Shift 2,Shift 3',
-    granularity: 'day',
-    status: 'All',
-    regime: 'STEADY_STATE'
-  })
+  const { filters, setFilters } = useFilters()
 
-  const [inputMode, setInputMode] = useState('daily') // 'daily' | 'spec'
   const [hoveredCell, setHoveredCell] = useState(null)
   const [corrCategory, setCorrCategory] = useState('All')
   const [corrSearch, setCorrSearch] = useState('')
@@ -48,8 +39,8 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    fetchData()
-  }, [])
+    fetchData(filters)
+  }, [filters])
 
   if (loading) {
     return (
@@ -224,17 +215,24 @@ export default function DashboardPage() {
         yAxisID: 'y_gpl',
         order: 2,
         datalabels: {
-          display: (ctx) => ctx.dataset.data[ctx.dataIndex] > 0,
+          display: (ctx) => {
+            const val = ctx.dataset.data[ctx.dataIndex]
+            if (val == null || val <= 0) return false
+            const total = ctx.chart.data.labels?.length || 0
+            if (total > 20) return ctx.dataIndex % 2 === 0
+            return true
+          },
           anchor: 'end',
-          align: 'bottom',
-          offset: 4,
-          color: '#e9d5ff',
-          font: { size: 9, weight: '800' },
-          formatter: (val) => val != null && val > 0 ? Number(val).toFixed(2) + ' g/L' : '',
-          backgroundColor: null,
-          borderColor: null,
-          borderWidth: 0,
-          padding: 0
+          align: 'top',
+          offset: 6,
+          color: '#ffffff',
+          font: { size: 9, weight: '700' },
+          formatter: (val) => val != null && val > 0 ? Number(val).toFixed(3) : '',
+          backgroundColor: 'rgba(76, 29, 149, 0.95)',
+          borderColor: '#c084fc',
+          borderWidth: 1,
+          borderRadius: 4,
+          padding: { top: 2, bottom: 2, left: 4, right: 4 }
         }
       }
     ]
@@ -243,7 +241,7 @@ export default function DashboardPage() {
   const yieldAndGplComboOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    layout: { padding: { top: 36, bottom: 24, right: 20 } },
+    layout: { padding: { top: 40, bottom: 24, right: 20 } },
     plugins: {
       legend: {
         display: true,
@@ -309,15 +307,14 @@ export default function DashboardPage() {
   const specSo2   = so2Kg.map((v, i) => (prodKg[i] > 0) ? +((v / (prodKg[i] / 1000)).toFixed(1)) : 0)
   const specWater = waterM3.map((v, i) => (prodKg[i] > 0) ? +((v / (prodKg[i] / 1000)).toFixed(1)) : 0)
 
-  // 3. All Input Elements Consumptions & Process Recovery Correlation Data
-  const isInputDaily = inputMode === 'daily'
-  const clData    = isInputDaily ? clKg : specCl
-  const acidData  = isInputDaily ? acidKg : specAcid
-  const so2Data   = isInputDaily ? so2Kg : specSo2
-  const waterData = isInputDaily ? waterM3 : specWater
-  const unitSuffix = isInputDaily ? ' (kg)' : ' (kg/MT Br₂)'
-  const waterSuffix = isInputDaily ? ' (m³)' : ' (m³/MT Br₂)'
-  const leftAxisTitle = isInputDaily ? 'Daily Input Consumptions (kg / m³)' : 'Consumption per MT Bromine (kg/MT & m³/MT)'
+  // 3. All Input Elements Consumptions & Process Recovery Correlation Data (Exclusively per MT Br₂)
+  const clData    = specCl
+  const acidData  = specAcid
+  const so2Data   = specSo2
+  const waterData = specWater
+  const unitSuffix = ' (kg/MT Br₂)'
+  const waterSuffix = ' (m³/MT Br₂)'
+  const leftAxisTitle = 'Consumption per MT Bromine (kg/MT & m³/MT)'
 
   const inputElementsComboData = {
     labels,
@@ -472,6 +469,37 @@ export default function DashboardPage() {
           borderRadius: 4,
           padding: { top: 2, bottom: 2, left: 4, right: 4 }
         }
+      },
+      {
+        type: 'line',
+        label: 'Process pH 3',
+        data: (section1.ph_3 || []).map(v => (v != null && v > 0) ? +Number(v).toFixed(2) : null),
+        borderColor: '#f43f5e',
+        backgroundColor: '#f43f5e',
+        fill: false,
+        tension: 0.3,
+        borderWidth: 2.5,
+        pointStyle: 'triangle',
+        pointRadius: 4,
+        pointBackgroundColor: '#f43f5e',
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 1.5,
+        yAxisID: 'y_ph',
+        order: 1,
+        datalabels: {
+          display: (ctx) => ctx.dataset.data[ctx.dataIndex] != null && ctx.dataset.data[ctx.dataIndex] > 0,
+          anchor: 'end',
+          align: 'top',
+          offset: 4,
+          color: '#ffffff',
+          font: { size: 9, weight: '700' },
+          formatter: (val) => (val != null && val > 0) ? 'pH ' + Number(val).toFixed(2) : '',
+          backgroundColor: 'rgba(159, 18, 57, 0.9)',
+          borderColor: '#f43f5e',
+          borderWidth: 1,
+          borderRadius: 4,
+          padding: { top: 2, bottom: 2, left: 4, right: 4 }
+        }
       }
     ]
   }
@@ -495,6 +523,7 @@ export default function DashboardPage() {
           label: (ctx) => {
             if (ctx.dataset.yAxisID === 'y_rec') return ` ${ctx.dataset.label}: ${Number(ctx.raw).toFixed(2)}%`
             if (ctx.dataset.yAxisID === 'y_gpl') return ` ${ctx.dataset.label}: ${Number(ctx.raw).toFixed(3)} g/L`
+            if (ctx.dataset.yAxisID === 'y_ph') return ` ${ctx.dataset.label}: ${Number(ctx.raw).toFixed(2)} pH`
             return ` ${ctx.dataset.label}: ${Number(ctx.raw).toLocaleString()}`
           }
         }
@@ -531,26 +560,22 @@ export default function DashboardPage() {
         ticks: { color: '#fb923c', callback: (val) => val.toFixed(2) + ' g/L' },
         grid: { drawOnChartArea: false },
         title: { display: true, text: 'Bittern GPL (g/L)', color: '#fb923c', font: { size: 11, weight: '600' } }
+      },
+      y_ph: {
+        type: 'linear',
+        position: 'right',
+        min: 0,
+        max: 8,
+        ticks: { color: '#f43f5e', callback: (val) => val.toFixed(1) + ' pH' },
+        grid: { drawOnChartArea: false },
+        title: { display: true, text: 'Process pH 3', color: '#f43f5e', font: { size: 11, weight: '600' } }
       }
     }
   }
 
   return (
     <div>
-      <div className="relative z-30">
-        <FilterBar
-          filters={filters}
-          setFilters={setFilters}
-          onApply={() => fetchData(filters)}
-          regime={filters.regime}
-          onRegimeChange={(newRegime) => {
-            const next = { ...filters, regime: newRegime }
-            setFilters(next)
-            fetchData(next)
-          }}
-        />
-      </div>
-      <div className="relative z-10">
+      <div className="relative z-10 mt-4">
         <KpiCards kpi={kpi} />
       </div>
 
@@ -558,7 +583,6 @@ export default function DashboardPage() {
       <ChartCard
         className="glass-card p-5 mb-6 border-cyan-500/30"
         title="Executive Overview — Bromine Produced, Available, Recovery Index & Bittern GPL"
-        subtitle="Bromine Available (MT) & Produced (MT) [Bars, Left Axis], Recovery Index % [Amber Line, Right Axis 1] & Bittern GPL [Purple Line, Right Axis 2]"
         icon="fa-chart-column"
         iconColor="text-cyan-400"
         badge="Primary 4-in-1 Combo"
@@ -582,33 +606,16 @@ export default function DashboardPage() {
       <ChartCard
         className="glass-card p-5 mb-6 border-emerald-500/30"
         title="All Input Elements Consumptions & Recovery Efficiency Correlation"
-        subtitle="Daily Chlorine (kg), Acid (kg), SO₂ (kg) & Water (m³) Consumptions vs Recovery Efficiency % & Bittern GPL (g/L)"
         icon="fa-chart-line"
         iconColor="text-emerald-400"
         badge="Process Correlation"
         badgeColor="bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
         chartHeight="h-[420px]"
         headerRight={
-          <div className="flex items-center bg-slate-900/80 p-1 rounded-lg border border-white/10 text-xs">
-            <button
-              type="button"
-              onClick={() => setInputMode('daily')}
-              className={`px-3 py-1 rounded-md font-bold transition-all ${
-                inputMode === 'daily' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Daily Absolute (kg/m³)
-            </button>
-            <button
-              type="button"
-              onClick={() => setInputMode('spec')}
-              className={`px-3 py-1 rounded-md font-bold transition-all ${
-                inputMode === 'spec' ? 'bg-cyan-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Consumption per MT Br₂
-            </button>
-          </div>
+          <span className="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-1.5 shadow-sm">
+            <i className="fa-solid fa-scale-balanced text-[11px]"></i>
+            Per MT Br₂ Only
+          </span>
         }
       >
         <Chart type="bar" data={inputElementsComboData} options={inputElementsComboOptions} />
@@ -624,9 +631,6 @@ export default function DashboardPage() {
                 <i className="fa-solid fa-table-cells text-purple-400"></i>
                 Comprehensive Operational &amp; Sensor Correlation Matrix
               </h3>
-              <p className="text-xs text-slate-400">
-                Pearson Correlation Coefficient ($r \in [-1.0, +1.0]$) computed directly across all 33+ DCS pressures, flows, pH, temperatures &amp; chemical metrics
-              </p>
             </div>
 
             <div className="flex items-center gap-3">

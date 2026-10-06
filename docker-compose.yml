@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: bromine_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_password
+      MYSQL_DATABASE: bromine_plant_db
+      MYSQL_USER: bromine_user
+      MYSQL_PASSWORD: bromine_password_2026
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "bromine_user", "-pbromine_password_2026"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - bromine_network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bromine_analytics_app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - DEBUG=false
+      - DB_USER=bromine_user
+      - DB_PASSWORD=bromine_password_2026
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=bromine_plant_db
+      - ALLOW_SQLITE_TEST_FALLBACK=false
+      - ACTUATION_POLICY=READ_ONLY_DECISION_SUPPORT
+    volumes:
+      - ./data/raw:/app/data/raw:ro   # Mounted read-only for absolute immutability
+      - ./models:/app/models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - bromine_network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  bromine_network:
+    driver: bridge

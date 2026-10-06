@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { Line, Bar } from 'react-chartjs-2'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
 import ChartCard from '../components/ChartCard'
+import { useFilters } from '../context/FilterContext'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -30,15 +31,16 @@ ChartJS.register(
 
 export default function ShiftRecoveryPage() {
   const ALL_PLANTS = ['S-3', 'S-4', 'S-5', 'S-6', 'S-7', 'S-8', 'S-9', 'S-10']
+  const { filters: universalFilters, primaryPlant } = useFilters()
 
-  // Filters State
+  // Filters State (initialized from universal filters)
   const [filters, setFilters] = useState({
-    date_from: '2025-04-01',
-    date_to: '2025-06-30',
-    plant: 'S-3',
-    threshold: 5.0,
-    pattern_filter: 'ALL',
-    regime: 'STEADY_STATE'
+    date_from: universalFilters.date_from || '2026-04-01',
+    date_to: universalFilters.date_to || '2026-04-30',
+    plant: universalFilters.shift_plant || primaryPlant || 'S-3',
+    threshold: universalFilters.shift_threshold ?? 5.0,
+    pattern_filter: universalFilters.shift_pattern_filter || 'ALL',
+    regime: universalFilters.regime || 'STEADY_STATE'
   })
 
   const [loading, setLoading] = useState(false)
@@ -112,6 +114,27 @@ export default function ShiftRecoveryPage() {
       setLoading(false)
     }
   }
+
+  // Sync with universal filters
+  useEffect(() => {
+    setFilters(prev => ({
+      ...prev,
+      date_from: universalFilters.date_from || prev.date_from,
+      date_to: universalFilters.date_to || prev.date_to,
+      plant: universalFilters.shift_plant || primaryPlant || prev.plant,
+      threshold: universalFilters.shift_threshold ?? prev.threshold,
+      pattern_filter: universalFilters.shift_pattern_filter || prev.pattern_filter,
+      regime: universalFilters.regime || prev.regime
+    }))
+  }, [
+    universalFilters.date_from,
+    universalFilters.date_to,
+    universalFilters.shift_plant,
+    universalFilters.shift_threshold,
+    universalFilters.shift_pattern_filter,
+    primaryPlant,
+    universalFilters.regime
+  ])
 
   useEffect(() => {
     fetchData()
@@ -743,139 +766,7 @@ export default function ShiftRecoveryPage() {
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 shadow-md backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-          {/* Left Group: Dates & Presets */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">From:</span>
-              <input
-                type="date"
-                value={filters.date_from}
-                onChange={(e) => setFilters(prev => ({ ...prev, date_from: e.target.value }))}
-                className="bg-transparent text-slate-200 focus:outline-none text-xs cursor-pointer"
-              />
-            </div>
 
-            <div className="flex items-center gap-2 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">To:</span>
-              <input
-                type="date"
-                value={filters.date_to}
-                onChange={(e) => setFilters(prev => ({ ...prev, date_to: e.target.value }))}
-                className="bg-transparent text-slate-200 focus:outline-none text-xs cursor-pointer"
-              />
-            </div>
-
-            {/* Quick Presets */}
-            <div className="flex items-center bg-slate-950 p-1 rounded-lg border border-slate-800">
-              <button
-                type="button"
-                onClick={() => applyPreset('Q1_2025')}
-                className="px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-cyan-300 transition-colors"
-              >
-                Q1 2025
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('Q2_2025')}
-                className="px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-cyan-300 transition-colors"
-              >
-                Q2 2025
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset('FULL_YEAR')}
-                className="px-2 py-0.5 rounded text-[11px] font-medium text-slate-400 hover:text-cyan-300 transition-colors"
-              >
-                FY 25-26
-              </button>
-            </div>
-          </div>
-
-          {/* Right Group: Plant, Threshold, Pattern, Regime */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Plant Dropdown */}
-            <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">Plant:</span>
-              <select
-                value={filters.plant}
-                onChange={(e) => setFilters(prev => ({ ...prev, plant: e.target.value }))}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-              >
-                {ALL_PLANTS.map(p => (
-                  <option key={p} value={p} className="bg-slate-900 text-slate-200">Plant {p}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Configurable Threshold */}
-            <div className="flex items-center gap-2 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium" title="Recovery Change Threshold in percentage points">Threshold:</span>
-              <div className="flex items-center gap-1">
-                <input
-                  type="number"
-                  step="0.5"
-                  min="1"
-                  max="30"
-                  value={filters.threshold}
-                  onChange={(e) => setFilters(prev => ({ ...prev, threshold: parseFloat(e.target.value) || 5.0 }))}
-                  className="w-12 bg-slate-900 border border-slate-700 px-1.5 py-0.5 rounded text-center text-cyan-300 font-semibold text-xs focus:outline-none focus:border-cyan-500"
-                />
-                <span className="text-slate-500 text-[11px]">% pts</span>
-              </div>
-            </div>
-
-            {/* Pattern Filter */}
-            <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">Pattern:</span>
-              <select
-                value={filters.pattern_filter}
-                onChange={(e) => setFilters(prev => ({ ...prev, pattern_filter: e.target.value }))}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="ALL" className="bg-slate-900 text-slate-200">All Patterns</option>
-                <option value="SIGNIFICANT_ANY" className="bg-slate-900 text-slate-200">Any Significant (≥ threshold)</option>
-                <option value="DROP_RECOVERY" className="bg-slate-900 text-slate-200">Drop → Recovery (Key RCA)</option>
-                <option value="SPIKE_DROP" className="bg-slate-900 text-slate-200">Spike → Drop</option>
-                <option value="CONTINUOUS_IMPROVEMENT" className="bg-slate-900 text-slate-200">Continuous Improvement</option>
-                <option value="CONTINUOUS_DECLINE" className="bg-slate-900 text-slate-200">Continuous Decline</option>
-                <option value="S1_LOW_S2_REC" className="bg-slate-900 text-slate-200">S1 Low → S2 Recovery</option>
-                <option value="S2_DROP_S3_LOW" className="bg-slate-900 text-slate-200">S2 Drop → S3 Low</option>
-                <option value="S3_MAJOR_DROP" className="bg-slate-900 text-slate-200">S3 Major Drop</option>
-                <option value="S3_MAJOR_REC" className="bg-slate-900 text-slate-200">S3 Major Recovery</option>
-                <option value="STABLE" className="bg-slate-900 text-slate-200">Stable Intra-day</option>
-              </select>
-            </div>
-
-            {/* Regime */}
-            <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">Regime:</span>
-              <select
-                value={filters.regime}
-                onChange={(e) => setFilters(prev => ({ ...prev, regime: e.target.value }))}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="STEADY_STATE" className="bg-slate-900 text-slate-200">Steady State</option>
-                <option value="ALL_VALID" className="bg-slate-900 text-slate-200">All Valid</option>
-                <option value="ALL_RECORDS" className="bg-slate-900 text-slate-200">All Records</option>
-              </select>
-            </div>
-
-            {/* Refresh Button */}
-            <button
-              type="button"
-              onClick={fetchData}
-              disabled={loading}
-              className="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-semibold text-xs transition-colors shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-            >
-              <i className={`fa-solid fa-rotate ${loading ? 'animate-spin' : ''}`}></i>
-              <span>{loading ? 'Analyzing...' : 'Update'}</span>
-            </button>
-          </div>
-        </div>
-      </div>
 
       {/* Error state */}
       {error && (
@@ -999,7 +890,6 @@ export default function ShiftRecoveryPage() {
       <ChartCard
         className="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-sm"
         title="Plant-Level Shift Recovery Extremes (Bottom 10% vs Top 10% Percentiles)"
-        subtitle={`Fleet-wide benchmark across all plants. Click any bar to inspect that plant below. Total analyzed: ${percentileData?.total_shifts_analyzed ?? 0} shifts.`}
         icon="fa-chart-column"
         iconColor={percentileMode === 'WORST' ? 'text-rose-400' : percentileMode === 'BEST' ? 'text-emerald-400' : 'text-cyan-400'}
         chartHeight="h-[360px]"
@@ -1141,7 +1031,6 @@ export default function ShiftRecoveryPage() {
       <ChartCard
         className="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-sm"
         title="Shift Recovery Transition Chart"
-        subtitle="Chronological transition curves tracking recovery across Shift 1, Shift 2, and Shift 3 on each date"
         icon="fa-chart-line"
         iconColor="text-cyan-400"
         chartHeight="h-[340px]"

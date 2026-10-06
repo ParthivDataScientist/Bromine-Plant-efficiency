@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bromine Plant Efficiency Platform — End-to-End System Flow & Field Dissection</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  @page {
+    size: A4 portrait;
+    margin: 12mm 12mm 14mm 12mm;
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 8pt;
+      font-family: 'Inter', sans-serif;
+      color: #64748b;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #1e293b;
+    background-color: #ffffff;
+    line-height: 1.45;
+    font-size: 9.5pt;
+  }
+
+  .page-break {
+    page-break-before: always;
+  }
+
+  .no-break {
+    page-break-inside: avoid;
+  }
+
+  /* Header Banner */
+  .header-card {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0369a1 100%);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  }
+
+  .header-badge {
+    display: inline-block;
+    background: rgba(14, 165, 233, 0.25);
+    border: 1px solid #38bdf8;
+    color: #7dd3fc;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    margin-bottom: 8px;
+  }
+
+  .header-title {
+    font-size: 18pt;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+    line-height: 1.2;
+  }
+
+  .header-subtitle {
+    font-size: 9.5pt;
+    color: #cbd5e1;
+    font-weight: 400;
+    max-width: 90%;
+  }
+
+  .meta-pills {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    font-size: 8pt;
+  }
+
+  .meta-pill {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 3px 10px;
+    border-radius: 6px;
+    color: #f1f5f9;
+  }
+
+  /* Safety Alert Box */
+  .safety-box {
+    background: #fef2f2;
+    border-left: 5px solid #ef4444;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: 8.5pt;
+    color: #991b1b;
+  }
+  .safety-box strong {
+    color: #b91c1c;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Section Titles */
+  .section-title {
+    font-size: 13pt;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 18px 0 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 6px;
+  }
+
+  .section-title .step-number {
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 8.5pt;
+    font-weight: 800;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Diagram Canvas Box */
+  .diagram-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+
+  /* Visual Node Cards */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .flow-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    position: relative;
+  }
+
+  .flow-card.accent-blue { border-top: 4px solid #0284c7; }
+  .flow-card.accent-emerald { border-top: 4px solid #10b981; }
+  .flow-card.accent-amber { border-top: 4px solid #f59e0b; }
+  .flow-card.accent-purple { border-top: 4px solid #8b5cf6; }
+  .flow-card.accent-rose { border-top: 4px solid #f43f5e; }
+  .flow-card.accent-indigo { border-top: 4px solid #6366f1; }
+
+  .card-tag {
+    font-size: 7pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+
+  .card-title {
+    font-size: 10pt;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+
+  .card-file {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7pt;
+    color: #0369a1;
+    background: #f0f9ff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 6px;
+    word-break: break-all;
+  }
+
+  .card-desc {
+    font-size: 8pt;
+    color: #475569;
+    line-height: 1.35;
+  }
+
+  /* Field Mapping Table */
+  table.field-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    margin-top: 8px;
+    margin-bottom: 14px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  table.field-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid #cbd5e1;
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  table.field-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: middle;
+  }
+
+  table.field-table tr:nth-child(even) td {
+    background-color: #f8fafc;
+  }
+
+  .field-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    color: #0f172a;
+    font-size: 7.5pt;
+  }
+
+  .badge-unit {
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 7pt;
+    display: inline-block;
+  }
+
+  .badge-role {
+    font-size: 7pt;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+  .role-raw { background: #fef3c7; color: #92400e; }
+  .role-derived { background: #e0e7ff; color: #3730a3; }
+  .role-target { background: #dcfce7; color: #166534; }
+  .role-constraint { background: #fee2e2; color: #991b1b; }
+
+  /* Visual Pipeline SVG */
+  .svg-diagram {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 4px 0 12px 0;
+  }
+
+  /* Dissection Box */
+  .dissect-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #0284c7;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  .dissect-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .dissect-title {
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .dissect-file {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7.5pt;
+    color: #0284c7;
+    background: #f0f9ff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #bae6fd;
+  }
+
+  .field-pill-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 6px 0;
+  }
+
+  .field-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 7pt;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #1e293b;
+  }
+  .field-pill strong { color: #0369a1; }
+
+  .action-arrow {
+    color: #94a3b8;
+    margin: 0 3px;
+    font-weight: bold;
+  }
+
+  .footer-notice {
+    font-size: 7.5pt;
+    color: #64748b;
+    text-align: center;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 8px;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ========================================== PAGE 1: 1L FLOW ========================================== -->
+<div class="header-card">
+  <div class="header-badge">Industrial MLOps Architecture & Data Flow Guide</div>
+  <div class="header-title">Bromine Plant Efficiency Platform (v2.0)</div>
+  <div class="header-subtitle">
+    Comprehensive Visual Dissection: Master Level-1 (1L) Pipeline Flow, File Responsibilities, and Sensor Field Transformations.
+  </div>
+  <div class="meta-pills">
+    <div class="meta-pill">Fleet Scope: Units S-3 to S-10</div>
+    <div class="meta-pill">Mode: READ_ONLY_DECISION_SUPPORT</div>
+    <div class="meta-pill">Target Variable: bromine_production_kghr</div>
+    <div class="meta-pill">Model: Random Forest Ensemble v2.0</div>
+  </div>
+</div>
+
+<div class="safety-box">
+  <strong>Mandatory Safety & Actuation Directive:</strong> This platform functions solely as a human-in-the-loop decision-support twin. Direct closed-loop actuation into DCS/PLC controllers is strictly blocked. Every recommendation is verified against hard chemical boundary envelopes and must be manually inspected by a licensed operator.
+</div>
+
+<div class="section-title">
+  <span class="step-number">1</span>
+  <span>Master Level-1 (1L) End-to-End System Flow</span>
+</div>
+
+<div class="diagram-container">
+  <!-- Master Level 1 SVG Flowchart -->
+  <svg class="svg-diagram" viewBox="0 0 920 320" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gradIngest" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0369a1"/>
+      </linearGradient>
+      <linearGradient id="gradValid" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0d9488"/><stop offset="100%" stop-color="#0f766e"/>
+      </linearGradient>
+      <linearGradient id="gradFeat" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#6d28d9"/>
+      </linearGradient>
+      <linearGradient id="gradModel" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/>
+      </linearGradient>
+      <linearGradient id="gradOpt" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#047857"/>
+      </linearGradient>
+      <linearGradient id="gradUi" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#3730a3"/>
+      </linearGradient>
+      <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+        <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.1"/>
+      </filter>
+    </defs>
+
+    <!-- Background Connection Rails -->
+    <path d="M 130 90 L 260 90 L 390 90 L 520 90 L 650 90 L 780 90" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M 780 130 L 780 230 L 650 230 L 520 230 L 390 230" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6,4" fill="none"/>
+
+    <!-- 1. DCS Sources -->
+    <g filter="url(#shadow)">
+      <rect x="20" y="45" width="120" height="90" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+      <rect x="20" y="45" width="120" height="24" rx="8" fill="url(#gradIngest)"/>
+      <text x="80" y="61" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle" font-family="Inter">1. DATA INGESTION</text>
+      <text x="80" y="86" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">data/raw/*.xlsx</text>
+      <text x="80" y="100" fill="#475569" font-size="8" text-anchor="middle">loaders.py</text>
+      <text x="80" y="114" fill="#475569" font-size="8" text-anchor="middle">connectors.py (MySQL)</text>
+      <text x="80" y="126" fill="#0284c7" font-size="7.5" font-weight="bold" text-anchor="middle">15-min sensor logs</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <polygon points="145,86 155,90 145,94" fill="#0284c7"/>
+
+    <!-- 2. Quality Gate -->
+    <g filter="url(#shadow)">
+      <rect x="160" y="45" width="120" height="90" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+      <rect x="160" y="45" width="120" height="24" rx="8" fill="url(#gradValid)"/>
+      <text x="220" y="61" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle" font-family="Inter">2. VALIDATION</text>
+      <text x="220" y="86" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">schema_validation</text>
+      <text x="220" y="100" fill="#475569" font-size="8" text-anchor="middle">plant_rules.py</text>
+      <text x="220" y="114" fill="#475569" font-size="8" text-anchor="middle">cleaning.py</text>
+      <text x="220" y="126" fill="#0d9488" font-size="7.5" font-weight="bold" text-anchor="middle">Boundary checks</text>
+    </g>
+
+    <!-- Arrow 2 -> 3 -->
+    <polygon points="285,86 295,90 285,94" fill="#0d9488"/>
+
+    <!-- 3. Feature Pipeline -->
+    <g filter="url(#shadow)">
+      <rect x="300" y="45" width="120" height="90" rx="8" fill="#ffffff" stroke="#8b5cf6" stroke-width="2"/>
+      <rect x="300" y="45" width="120" height="24" rx="8" fill="url(#gradFeat)"/>
+      <text x="360" y="61" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle" font-family="Inter">3. FEATURES</text>
+      <text x="360" y="86" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">build_features.py</text>
+      <text x="360" y="100" fill="#475569" font-size="8" text-anchor="middle">transformations.py</text>
+      <text x="360" y="114" fill="#475569" font-size="8" text-anchor="middle">Stoich: Cl2 / Brine</text>
+      <text x="360" y="126" fill="#8b5cf6" font-size="7.5" font-weight="bold" text-anchor="middle">20 Canonical Features</text>
+    </g>
+
+    <!-- Arrow 3 -> 4 -->
+    <polygon points="425,86 435,90 425,94" fill="#8b5cf6"/>
+
+    <!-- 4. ML Digital Twin -->
+    <g filter="url(#shadow)">
+      <rect x="440" y="45" width="120" height="90" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="2"/>
+      <rect x="440" y="45" width="120" height="24" rx="8" fill="url(#gradModel)"/>
+      <text x="500" y="61" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle" font-family="Inter">4. DIGITAL TWIN</text>
+      <text x="500" y="86" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">predict.py</text>
+      <text x="500" y="100" fill="#475569" font-size="8" text-anchor="middle">registry.py (cached)</text>
+      <text x="500" y="114" fill="#475569" font-size="8" text-anchor="middle">explainability.py</text>
+      <text x="500" y="126" fill="#f59e0b" font-size="7.5" font-weight="bold" text-anchor="middle">R²=0.835 | SHAP bars</text>
+    </g>
+
+    <!-- Arrow 4 -> 5 -->
+    <polygon points="565,86 575,90 565,94" fill="#f59e0b"/>
+
+    <!-- 5. Prescriptive Optimization -->
+    <g filter="url(#shadow)">
+      <rect x="580" y="45" width="130" height="90" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="2"/>
+      <rect x="580" y="45" width="130" height="24" rx="8" fill="url(#gradOpt)"/>
+      <text x="645" y="61" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle" font-family="Inter">5. PRESCRIPTIVE ADVISOR</text>
+      <text x="645" y="86" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">recommendation_engine</text>
+      <text x="645" y="100" fill="#475569" font-size="8" text-anchor="middle">optimizer.py (Optuna)</text>
+      <text x="645" y="114" fill="#475569" font-size="8" text-anchor="middle">safety_limits.yaml</text>
+      <text x="645" y="126" fill="#10b981" font-size="7.5" font-weight="bold" text-anchor="middle">Optimal Safe Setpoints</text>
+    </g>
+
+    <!-- Arrow 5 -> 6 -->
+    <polygon points="715,86 725,90 715,94" fill="#10b981"/>
+
+    <!-- 6. API Gateway -->
+    <g filter="url(#shadow)">
+      <rect x="730" y="45" width="130" height="90" rx="8" fill="#ffffff" stroke="#4f46e5" stroke-width="2"/>
+      <rect x="730" y="45" width="130" height="24" rx="8" fill="url(#gradUi)"/>
+      <text x="795" y="61" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle" font-family="Inter">6. API GATEWAY</text>
+      <text x="795" y="86" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">src/api/main.py</text>
+      <text x="795" y="100" fill="#475569" font-size="8" text-anchor="middle">/predict | /recommend</text>
+      <text x="795" y="114" fill="#475569" font-size="8" text-anchor="middle">Legacy: /api/rca, /dash</text>
+      <text x="795" y="126" fill="#4f46e5" font-size="7.5" font-weight="bold" text-anchor="middle">Uvicorn Port 8000</text>
+    </g>
+
+    <!-- Return Flow: API -> React Frontend -> Plant Operator -->
+    <g filter="url(#shadow)">
+      <rect x="620" y="180" width="240" height="95" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+      <rect x="620" y="180" width="240" height="22" rx="8" fill="#334155"/>
+      <text x="740" y="195" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle" font-family="Inter">7. FRONTEND DASHBOARD (React 18)</text>
+      <text x="740" y="218" fill="#0f172a" font-size="8.5" font-weight="bold" text-anchor="middle">DashboardPage | RcaPage | OptimizationLabPage</text>
+      <text x="740" y="233" fill="#475569" font-size="8" text-anchor="middle">Recharts Visualizations & Advisory Cards</text>
+      <rect x="635" y="244" width="210" height="22" rx="4" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/>
+      <text x="740" y="259" fill="#991b1b" font-size="8" font-weight="bold" text-anchor="middle">READ_ONLY_DECISION_SUPPORT BADGE</text>
+    </g>
+
+    <!-- Operator Action -->
+    <g filter="url(#shadow)">
+      <rect x="330" y="180" width="230" height="95" rx="8" fill="#ffffff" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4,2"/>
+      <rect x="330" y="180" width="230" height="22" rx="8" fill="#b91c1c"/>
+      <text x="445" y="195" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle" font-family="Inter">8. HUMAN OPERATOR DCS ENTRY</text>
+      <text x="445" y="218" fill="#0f172a" font-size="8.5" font-weight="bold" text-anchor="middle">Plant Shift In-Charge / DCS Panelist</text>
+      <text x="445" y="234" fill="#475569" font-size="8" text-anchor="middle">1. Inspects Primary Gauge & Pressure (DP)</text>
+      <text x="445" y="248" fill="#475569" font-size="8" text-anchor="middle">2. Manual Setpoint Entry in DCS Console</text>
+      <text x="445" y="262" fill="#b91c1c" font-size="8" font-weight="bold" text-anchor="middle">NO AUTOMATIC DCS ACTUATION</text>
+    </g>
+
+    <!-- Connection Line to Operator -->
+    <line x1="620" y1="227" x2="565" y2="227" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4,2"/>
+    <polygon points="565,227 575,223 575,231" fill="#b91c1c"/>
+
+    <!-- Audit & Drift Sidecar Loop -->
+    <g filter="url(#shadow)">
+      <rect x="70" y="180" width="200" height="95" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+      <text x="170" y="200" fill="#0f172a" font-size="9" font-weight="bold" text-anchor="middle">9. MONITORING & AUDIT</text>
+      <text x="170" y="218" fill="#475569" font-size="8" text-anchor="middle">drift_detection.py (KS test)</text>
+      <text x="170" y="233" fill="#475569" font-size="8" text-anchor="middle">audit_logger.py (SHA256)</text>
+      <text x="170" y="248" fill="#475569" font-size="8" text-anchor="middle">performance_monitor.py</text>
+      <text x="170" y="263" fill="#0369a1" font-size="7.5" font-weight="bold" text-anchor="middle">Alerts if MAPE > 8%</text>
+    </g>
+
+    <line x1="330" y1="227" x2="275" y2="227" stroke="#64748b" stroke-width="2"/>
+    <polygon points="275,227 285,223 285,231" fill="#64748b"/>
+  </svg>
+</div>
+
+<!-- ========================================== PAGE 2: DISSECTION STAGES 1 TO 3 ========================================== -->
+<div class="page-break"></div>
+
+<div class="section-title">
+  <span class="step-number">2</span>
+  <span>Dissection: File Responsibilities & Field-Level Transformations</span>
+</div>
+
+<!-- Stage 1 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 1: Ingestion & Connection Resilience</div>
+    <div class="dissect-file">src/bromine_efficiency/ingestion/{loaders.py, connectors.py, refresh_pipeline.py}</div>
+  </div>
+  <p class="card-desc">
+    Reads raw DCS sensor telemetry dumps (.xlsx) from <code>data/raw/</code> strictly immutably (read-only mode). Establishes resilient MySQL connection pooling with lazy initialization and provides an automated in-memory SQLite fallback with sample plant schemas if MySQL is unreachable.
+  </p>
+
+  <div class="field-pill-container">
+    <span class="field-pill">DCS Tag: <strong>FEED_FLOW</strong> <span class="action-arrow">➔</span> canonical: <strong>raw_brine_flow_m3hr</strong></span>
+    <span class="field-pill">DCS Tag: <strong>CL2_FLOW</strong> <span class="action-arrow">➔</span> canonical: <strong>chlorine_flow_kghr</strong></span>
+    <span class="field-pill">DCS Tag: <strong>PH_VAL</strong> <span class="action-arrow">➔</span> canonical: <strong>reaction_ph</strong></span>
+    <span class="field-pill">DCS Tag: <strong>STEAM_T_C</strong> <span class="action-arrow">➔</span> canonical: <strong>steaming_temp_c</strong></span>
+    <span class="field-pill">DCS Tag: <strong>BR2_ACTUAL</strong> <span class="action-arrow">➔</span> canonical: <strong>bromine_production_kghr</strong></span>
+  </div>
+
+  <table class="field-table">
+    <thead>
+      <tr>
+        <th>Raw Field / Tag</th>
+        <th>Canonical Target Field</th>
+        <th>Unit</th>
+        <th>Role in Pipeline</th>
+        <th>Handling / Fallback</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>FEED_FLOW</code> / <code>BF_RATE</code></td>
+        <td><span class="field-name">raw_brine_flow_m3hr</span></td>
+        <td><span class="badge-unit">m³/hr</span></td>
+        <td><span class="badge-role role-raw">Raw Input</span></td>
+        <td>Parsed from DCS log sheet; checked for non-zero feed pump running state.</td>
+      </tr>
+      <tr>
+        <td><code>CL2_FLOW</code> / <code>CHLORINE_KG</code></td>
+        <td><span class="field-name">chlorine_flow_kghr</span></td>
+        <td><span class="badge-unit">kg/hr</span></td>
+        <td><span class="badge-role role-raw">Raw Input</span></td>
+        <td>Gaseous chlorine mass flow transmitter; filtered against minimum header pressure.</td>
+      </tr>
+      <tr>
+        <td><code>REACTION_PH</code> / <code>PH_1</code></td>
+        <td><span class="field-name">reaction_ph</span></td>
+        <td><span class="badge-unit">pH</span></td>
+        <td><span class="badge-role role-raw">Raw Input</span></td>
+        <td>Primary glass electrode sensor in acidified bittern pipe; bounded [0, 14].</td>
+      </tr>
+      <tr>
+        <td><code>STEAM_T_C</code> / <code>TEMP_STEAM</code></td>
+        <td><span class="field-name">steaming_temp_c</span></td>
+        <td><span class="badge-unit">°C</span></td>
+        <td><span class="badge-role role-raw">Raw Input</span></td>
+        <td>Stripping column base PT100 temperature sensor; thermal driving force metric.</td>
+      </tr>
+      <tr>
+        <td><code>BR2_ACTUAL</code> / <code>OUTPUT_KG</code></td>
+        <td><span class="field-name">bromine_production_kghr</span></td>
+        <td><span class="badge-unit">kg/hr</span></td>
+        <td><span class="badge-role role-target">Prediction Target</span></td>
+        <td>Mass flow of pure liquid bromine separated; primary efficiency objective.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Stage 2 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 2: Chemical & Engineering Validation Gates</div>
+    <div class="dissect-file">src/bromine_efficiency/validation/{schema_validation.py, quality_checks.py, plant_rules.py}</div>
+  </div>
+  <p class="card-desc">
+    Passes ingested records through Pydantic V2 schemas and physical plant safety envelopes defined in <code>configs/safety_limits.yaml</code>. Enforces stoichiometry, checks for frozen sensors, and clips non-physical values.
+  </p>
+
+  <table class="field-table">
+    <thead>
+      <tr>
+        <th>Validation Check</th>
+        <th>Targeted Fields</th>
+        <th>Threshold / Rule</th>
+        <th>Failure Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Physical Boundaries</strong></td>
+        <td><code>reaction_ph</code>, <code>steaming_temp_c</code></td>
+        <td>pH: 2.50 to 3.80 | Steam Temp: 85.0 to 115.0 °C</td>
+        <td>Values outside physical limits trigger <code>CRITICAL_OUT_OF_BOUNDS</code> violation.</td>
+      </tr>
+      <tr>
+        <td><strong>Stoichiometric Ratio</strong></td>
+        <td><code>chlorine_flow</code>, <code>bittern_flow</code>, <code>bittern_gpl</code></td>
+        <td>Ratio = Cl₂ / (Flow × GPL × 0.4437) &le; 1.075x</td>
+        <td>Over-chlorination flag (>1.075x single, >1.120x dual) prevents chlorine venting slip.</td>
+      </tr>
+      <tr>
+        <td><strong>Sensor Freeze Check</strong></td>
+        <td>All continuous transmitters</td>
+        <td>Standard deviation &sigma; = 0.0 over 16 intervals (4h)</td>
+        <td>Flags stuck DCS transmitter; marks data quality as degraded.</td>
+      </tr>
+      <tr>
+        <td><strong>Missingness Gate</strong></td>
+        <td>Primary input vector</td>
+        <td>No more than 3 simultaneous null values</td>
+        <td>Short gaps (&le;30 min) interpolated; prolonged gaps rejected with audit log.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Stage 3 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 3: Sensor Processing & Outlier Clipping</div>
+    <div class="dissect-file">src/bromine_efficiency/processing/{cleaning.py, transformations.py, outliers.py}</div>
+  </div>
+  <p class="card-desc">
+    Applies time-series imputation, rolling median filters, and winsorization clipping. Normalizes timestamps to uniform 15-minute intervals.
+  </p>
+  <div class="field-pill-container">
+    <span class="field-pill"><code>raw_brine_flow_m3hr</code> <span class="action-arrow">➔</span> clipped [50, 300]</span>
+    <span class="field-pill"><code>chlorine_flow_kghr</code> <span class="action-arrow">➔</span> clipped [50, 280]</span>
+    <span class="field-pill"><code>reaction_temp_c</code> <span class="action-arrow">➔</span> median filtered (window=3)</span>
+    <span class="field-pill"><code>condenser_outlet_temp_c</code> <span class="action-arrow">➔</span> clipped [15, 45]</span>
+  </div>
+</div>
+
+<!-- ========================================== PAGE 3: DISSECTION STAGES 4 TO 6 ========================================== -->
+<div class="page-break"></div>
+
+<div class="section-title">
+  <span class="step-number">3</span>
+  <span>Dissection: Features, Digital Twin & Prescriptive Optimization</span>
+</div>
+
+<!-- Stage 4 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 4: Physics-Informed Feature Engineering</div>
+    <div class="dissect-file">src/bromine_efficiency/features/{build_features.py, time_features.py, feature_registry.py}</div>
+  </div>
+  <p class="card-desc">
+    Constructs the canonical <strong>20-feature input vector</strong> required by the machine learning twin. Blends chemical displacement ratios, thermal gradients, and temporal rolling inertia windows.
+  </p>
+
+  <table class="field-table">
+    <thead>
+      <tr>
+        <th>Feature Name</th>
+        <th>Computation Formula / Source</th>
+        <th>Unit</th>
+        <th>Physical Significance</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>chlorine_to_bittern_ratio</code></td>
+        <td><code>chlorine_flow_kghr / raw_brine_flow_m3hr</code></td>
+        <td><span class="badge-unit">kg/m³</span></td>
+        <td>Stoichiometric driver: dictates percentage of bromide ions displaced to Br₂.</td>
+      </tr>
+      <tr>
+        <td><code>specific_steam_consumption</code></td>
+        <td><code>(steam_flow_tonhr * 1000) / bromine_production_kghr</code></td>
+        <td><span class="badge-unit">kg/kg</span></td>
+        <td>Thermal efficiency: steam consumed per kg of recovered elemental bromine.</td>
+      </tr>
+      <tr>
+        <td><code>column_thermal_gradient</code></td>
+        <td><code>steaming_temp_c - reaction_temp_c</code></td>
+        <td><span class="badge-unit">°C</span></td>
+        <td>Vapor-liquid stripping equilibrium driving force across packing beds.</td>
+      </tr>
+      <tr>
+        <td><code>*_roll_mean_1h</code> (3 tags)</td>
+        <td>1-hour rolling average (brine flow, chlorine flow, steam temp)</td>
+        <td><span class="badge-unit">varies</span></td>
+        <td>Filters instantaneous sensor jitter; reflects short-term steady state.</td>
+      </tr>
+      <tr>
+        <td><code>*_roll_mean_3h</code> (3 tags)</td>
+        <td>3-hour rolling average (brine flow, chlorine flow, steam temp)</td>
+        <td><span class="badge-unit">varies</span></td>
+        <td>Captures column chemical residence inertia and liquid inventory lag.</td>
+      </tr>
+      <tr>
+        <td><code>*_roll_std_3h</code> (2 tags)</td>
+        <td>3-hour moving standard deviation of reaction temp & pH</td>
+        <td><span class="badge-unit">std</span></td>
+        <td>Stability index: elevated std indicates foaming, cavitation, or dosing swings.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Stage 5 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 5: Digital Twin Machine Learning & Explainability</div>
+    <div class="dissect-file">src/bromine_efficiency/models/{registry.py, predict.py, explainability.py}</div>
+  </div>
+  <p class="card-desc">
+    Loads serialized model <code>models/approved/random_forest_v2.0.joblib</code> with in-memory caching to achieve &lt;10ms inference latency. Predicts production rate and computes SHAP game-theoretic feature contributions.
+  </p>
+
+  <div class="flow-grid">
+    <div class="flow-card accent-blue">
+      <div class="card-tag">MODEL ARCHITECTURE</div>
+      <div class="card-title">Random Forest Regressor</div>
+      <div class="card-file">models/approved/random_forest_v2.0.joblib</div>
+      <div class="card-desc">
+        100 trees, max_depth=15, min_samples_leaf=4. Trained on 35,000+ 15-minute steady-state telemetry records across Fleet S-3 to S-10.
+      </div>
+    </div>
+    <div class="flow-card accent-emerald">
+      <div class="card-tag">VALIDATION METRICS</div>
+      <div class="card-title">R² = 0.835 | MAE = 12.4 kg/h</div>
+      <div class="card-file">models/model_metadata/random_forest_v2.0.json</div>
+      <div class="card-desc">
+        Evaluated on unseen holdout test split. RMSE: 18.2 kg/hr, MAPE: 5.1%. High fidelity for steady-state setpoint simulations.
+      </div>
+    </div>
+    <div class="flow-card accent-amber">
+      <div class="card-tag">PHYSICS CEILING GUARD</div>
+      <div class="card-title">Mass Conservation Interlock</div>
+      <div class="card-file">predict.py :: enforce_mass_ceiling()</div>
+      <div class="card-desc">
+        Guarantees: <code>predicted_bromine_kg &le; available_bromine</code> and <code>predicted_bromine_kg &ge; 0.0</code>. Prevents model hallucinations.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stage 6 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 6: Prescriptive Optimization Engine & Safety Limits</div>
+    <div class="dissect-file">src/bromine_efficiency/optimization/{optimizer.py, recommendation_engine.py, constraints.py}</div>
+  </div>
+  <p class="card-desc">
+    Solves a multi-objective Bayesian Optimization problem via Optuna (TPE Sampler). Recommends optimal setpoints that maximize recovery while strictly obeying equipment limits and step-change rate limits.
+  </p>
+
+  <table class="field-table">
+    <thead>
+      <tr>
+        <th>Decision Variable (Setpoint)</th>
+        <th>Optimization Range</th>
+        <th>Maximum Allowed Delta per Step (&Delta;max)</th>
+        <th>Equipment Hazard Avoided</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>chlorine_flow_kghr</code></td>
+        <td>150.0 to 240.0 kg/hr</td>
+        <td>&plusmn;10.0 kg/hr per 30-min window</td>
+        <td>Prevents chlorine gas breakthrough into scrubbers and tail-gas venting.</td>
+      </tr>
+      <tr>
+        <td><code>steaming_temp_c</code></td>
+        <td>96.0 to 108.0 °C</td>
+        <td>&plusmn;1.5 °C per 45-min window</td>
+        <td>Prevents column thermal shock, packing deformation, and steam condensation flooding.</td>
+      </tr>
+      <tr>
+        <td><code>reaction_ph</code></td>
+        <td>3.00 to 3.40 pH</td>
+        <td>&plusmn;0.15 pH units per 30-min window</td>
+        <td>Maintains oxidation kinetics; prevents sulfuric acid corrosion of titanium internals.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ========================================== PAGE 4: DISSECTION STAGES 7 TO 9 & TRACEABILITY ========================================== -->
+<div class="page-break"></div>
+
+<div class="section-title">
+  <span class="step-number">4</span>
+  <span>Dissection: API Gateway, Frontend Dashboard & Field Traceability</span>
+</div>
+
+<!-- Stage 7 & 8 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 7 & 8: Unified API Gateway & Backward-Compatible Routing</div>
+    <div class="dissect-file">src/bromine_efficiency/api/main.py & backend/app/routers/*</div>
+  </div>
+  <p class="card-desc">
+    FastAPI gateway serving clean REST endpoints alongside legacy routers. Serves compiled React 18 production bundle directly from <code>frontend/dist</code>.
+  </p>
+
+  <table class="field-table">
+    <thead>
+      <tr>
+        <th>Endpoint Path</th>
+        <th>Method</th>
+        <th>Input Payload Fields</th>
+        <th>Output Response Fields</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>/health</code></td>
+        <td><span class="badge-unit">GET</span></td>
+        <td>None</td>
+        <td><code>status</code>, <code>version</code>, <code>actuation_policy</code>, <code>database</code></td>
+      </tr>
+      <tr>
+        <td><code>/predict</code></td>
+        <td><span class="badge-unit">POST</span></td>
+        <td><code>plant_id</code>, <code>bittern_gpl</code>, <code>available_bromine</code>, <code>chlorine_flow</code>, <code>steaming_temp_c</code></td>
+        <td><code>predicted_bromine_kg</code>, <code>predicted_recovery_pct</code>, <code>advisory</code></td>
+      </tr>
+      <tr>
+        <td><code>/recommendations</code></td>
+        <td><span class="badge-unit">POST</span></td>
+        <td><code>plant_id</code>, <code>bittern_gpl</code>, <code>available_bromine</code>, <code>bittern_consumption</code></td>
+        <td><code>scenarios[]</code> (recommended setpoints, predicted gain), <code>safety_guardrails</code></td>
+      </tr>
+      <tr>
+        <td><code>/api/rca/events</code></td>
+        <td><span class="badge-unit">GET</span></td>
+        <td><code>date_from</code>, <code>date_to</code>, <code>cohort_filter</code>, <code>limit</code></td>
+        <td><code>events[]</code> (plant, shift, recovery %, available vs produced MT, loss category)</td>
+      </tr>
+      <tr>
+        <td><code>/monitoring</code></td>
+        <td><span class="badge-unit">GET</span></td>
+        <td>None</td>
+        <td><code>monitoring_status</code>, <code>feature_drift_alerts[]</code>, <code>rolling_mape_pct</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Stage 9 Box -->
+<div class="dissect-box">
+  <div class="dissect-header">
+    <div class="dissect-title">STAGE 9: React 18 Analytical Frontend Architecture</div>
+    <div class="dissect-file">frontend/src/{App.jsx, pages/*, components/*}</div>
+  </div>
+  <p class="card-desc">
+    Responsive, analytical single-page application built with Vite, TailwindCSS, and Lucide icons.
+  </p>
+
+  <div class="flow-grid">
+    <div class="flow-card accent-blue">
+      <div class="card-tag">OVERVIEW VIEW</div>
+      <div class="card-title">DashboardPage.jsx</div>
+      <div class="card-file">frontend/src/pages/DashboardPage.jsx</div>
+      <div class="card-desc">
+        Fleet KPI summary cards (Total MT, Fleet Recovery %, Specific Cl₂). Live status cards for S-3 through S-10.
+      </div>
+    </div>
+    <div class="flow-card accent-emerald">
+      <div class="card-tag">RCA & DIAGNOSTICS</div>
+      <div class="card-title">RcaPage.jsx</div>
+      <div class="card-file">frontend/src/pages/RcaPage.jsx</div>
+      <div class="card-desc">
+        Cohort benchmarking (Worst vs Baseline), parameter correlation scatter plots, and deterministic rule explanations.
+      </div>
+    </div>
+    <div class="flow-card accent-purple">
+      <div class="card-tag">OPTIMIZATION ADVISOR</div>
+      <div class="card-title">OptimizationLabPage.jsx</div>
+      <div class="card-file">frontend/src/pages/OptimizationLabPage.jsx</div>
+      <div class="card-desc">
+        Displays suggested setpoints, predicted recovery gain, and mandatory human-in-the-loop safety warning.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-title">
+  <span class="step-number">5</span>
+  <span>End-to-End Field Lifecycle & Traceability Matrix</span>
+</div>
+
+<p class="card-desc" style="margin-bottom: 8px;">
+  How a single telemetry parameter flows from physical sensor to final operator action:
+</p>
+
+<table class="field-table">
+  <thead>
+    <tr>
+      <th>Stage in Flow</th>
+      <th>File / Module Responsible</th>
+      <th>Field Representation</th>
+      <th>Value Transformation / Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Physical Plant Sensor</strong></td>
+      <td>Yokogawa / Honeywell DCS</td>
+      <td><code>4-20 mA analog signal</code></td>
+      <td>Orifice plate flowmeter converts &Delta;P to mass flow rate in chlorine header.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Raw CSV / Excel Log</strong></td>
+      <td><code>data/raw/s5_hourly.xlsx</code></td>
+      <td><code>CL2_FLOW = 184.2</code></td>
+      <td>Stored immutably in read-only telemetry archive.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Ingestion & Mapping</strong></td>
+      <td><code>src/ingestion/loaders.py</code></td>
+      <td><code>chlorine_flow_kghr = 184.2</code></td>
+      <td>Tagged with canonical name; loaded into memory DataFrame.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Chemical Validation</strong></td>
+      <td><code>src/validation/plant_rules.py</code></td>
+      <td><code>check_plant_operating_boundaries()</code></td>
+      <td>Verified &le; 280 kg/hr max limit and within 1.075x stoichiometric demand.</td>
+    </tr>
+    <tr>
+      <td><strong>5. Feature Engineering</strong></td>
+      <td><code>src/features/build_features.py</code></td>
+      <td><code>chlorine_to_bittern_ratio = 0.98</code></td>
+      <td>Divided by brine flow; added 1h/3h rolling average features.</td>
+    </tr>
+    <tr>
+      <td><strong>6. Digital Twin Prediction</strong></td>
+      <td><code>src/models/predict.py</code></td>
+      <td><code>predicted_bromine_kg = 1640.5</code></td>
+      <td>Evaluated by Random Forest v2.0; clamped against available bromine.</td>
+    </tr>
+    <tr>
+      <td><strong>7. Prescriptive Advisory</strong></td>
+      <td><code>src/optimization/optimizer.py</code></td>
+      <td><code>recommended_chlorine_flow = 192.0</code></td>
+      <td>Optuna evaluates +7.8 kg/hr adjustment (&le; &plusmn;10 kg/hr step limit).</td>
+    </tr>
+    <tr>
+      <td><strong>8. API Serialization</strong></td>
+      <td><code>src/api/main.py :: /recommendations</code></td>
+      <td><code>JSON response payload</code></td>
+      <td>Packaged with <code>READ_ONLY_DECISION_SUPPORT</code> disclaimer.</td>
+    </tr>
+    <tr>
+      <td><strong>9. React Dashboard UI</strong></td>
+      <td><code>OptimizationLabPage.jsx</code></td>
+      <td><code>Advisory KPI Card: +1.4% Recovery</code></td>
+      <td>Displayed to Shift Supervisor with confirmation modal.</td>
+    </tr>
+    <tr>
+      <td><strong>10. Physical DCS Console</strong></td>
+      <td>Human Plant Operator</td>
+      <td><code>Manual Setpoint Override</code></td>
+      <td>Operator verifies DCS DP gauge and manually raises chlorine flow to 192 kg/hr.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="footer-notice">
+  Bromine Extraction Plant Industrial Analytics Platform &bull; Version 2.0.0 &bull; Generated for Fleet Units S-3 to S-10 &bull; Read-Only Decision Support
+</div>
+
+</body>
+</html>

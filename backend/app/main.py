@@ -24,6 +24,19 @@ from backend.app.routers import (
     shift_patterns
 )
 
+try:
+    from bromine_efficiency.api.routes import (
+        health,
+        data_status,
+        predictions,
+        recommendations,
+        model_info,
+        monitoring
+    )
+    _STANDARD_ROUTES = True
+except Exception:
+    _STANDARD_ROUTES = False
+
 app = FastAPI(
     title="Bromine Plant Performance Analytics API",
     version="2.0.0",
@@ -39,6 +52,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register standard production endpoints if available
+if _STANDARD_ROUTES:
+    app.include_router(health.router)
+    app.include_router(data_status.router)
+    app.include_router(predictions.router)
+    app.include_router(recommendations.router)
+    app.include_router(model_info.router)
+    app.include_router(monitoring.router)
 
 # Register API routers (MUST be registered before SPA catch-all route)
 app.include_router(dashboard.router)

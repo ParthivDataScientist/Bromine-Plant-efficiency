@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Line, Bar } from 'react-chartjs-2'
 import Telemetry5MinModal from '../components/Telemetry5MinModal'
 import ChartCard from '../components/ChartCard'
+import { useFilters } from '../context/FilterContext'
 
 const ALL_PLANTS = ['S-3', 'S-4', 'S-5', 'S-6', 'S-7', 'S-8', 'S-9', 'S-10']
 
@@ -15,17 +16,18 @@ const DOMAINS = [
 ]
 
 export default function DiagnosticsPage() {
+  const { filters } = useFilters()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // Filter states
-  const [dateFrom, setDateFrom] = useState('2026-06-01')
-  const [dateTo, setDateTo] = useState('2026-07-31')
-  const [selectedPlant, setSelectedPlant] = useState('All')
-  const [selectedRegime, setSelectedRegime] = useState('STEADY_STATE')
-  const [selectedDomain, setSelectedDomain] = useState('ALL')
-  const [cohortView, setCohortView] = useState('WORST') // 'WORST' (Bottom P10) or 'BEST' (Top P90)
+  // Filter states derived directly from universal filters
+  const dateFrom = filters.date_from || '2026-06-01'
+  const dateTo = filters.date_to || '2026-07-31'
+  const selectedPlant = filters.diag_plant || (filters.plants && !filters.plants.includes(',') ? filters.plants : 'All')
+  const selectedRegime = filters.regime || 'STEADY_STATE'
+  const selectedDomain = filters.diag_domain || 'ALL'
+  const cohortView = filters.diag_cohort || 'WORST' // 'WORST' (Bottom P10) or 'BEST' (Top P90)
   const [benchmarkViewMode, setBenchmarkViewMode] = useState('BOTH') // 'GRAPH', 'TABLE', or 'BOTH'
 
   // Workbench selection
@@ -74,7 +76,7 @@ export default function DiagnosticsPage() {
 
   useEffect(() => {
     fetchDiagnostics()
-  }, [dateFrom, dateTo, selectedPlant, selectedRegime])
+  }, [dateFrom, dateTo, selectedPlant, selectedRegime, cohortView])
 
   // Fetch Incident Telemetry for active incident micro-chart
   useEffect(() => {
@@ -453,110 +455,24 @@ export default function DiagnosticsPage() {
           </div>
         </div>
 
-        {/* Filter Controls Row */}
-        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Date From */}
-            <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">From:</span>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="bg-transparent text-slate-200 focus:outline-none text-xs cursor-pointer"
-              />
-            </div>
-
-            {/* Date To */}
-            <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">To:</span>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="bg-transparent text-slate-200 focus:outline-none text-xs cursor-pointer"
-              />
-            </div>
-
-            {/* Quick Date Presets */}
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => applyDatePreset('LATEST_DAY')}
-                className={`px-2 py-1 rounded text-[11px] font-medium border transition-colors ${
-                  dateFrom === '2026-07-31' && dateTo === '2026-07-31'
-                    ? 'bg-slate-800 text-cyan-300 border-slate-700 font-semibold'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
-                }`}
-                title="Filter to latest date (2026-07-31)"
-              >
-                Jul 31
-              </button>
-              <button
-                type="button"
-                onClick={() => applyDatePreset('LAST_7_DAYS')}
-                className={`px-2 py-1 rounded text-[11px] font-medium border transition-colors ${
-                  dateFrom === '2026-07-25' && dateTo === '2026-07-31'
-                    ? 'bg-slate-800 text-cyan-300 border-slate-700 font-semibold'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
-                }`}
-                title="Filter to last 7 days (Jul 25 - Jul 31)"
-              >
-                Last 7D
-              </button>
-              <button
-                type="button"
-                onClick={() => applyDatePreset('JULY_2026')}
-                className={`px-2 py-1 rounded text-[11px] font-medium border transition-colors ${
-                  dateFrom === '2026-07-01' && dateTo === '2026-07-31'
-                    ? 'bg-slate-800 text-cyan-300 border-slate-700 font-semibold'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
-                }`}
-              >
-                July 2026
-              </button>
-              <button
-                type="button"
-                onClick={() => applyDatePreset('Q2_2026')}
-                className={`px-2 py-1 rounded text-[11px] font-medium border transition-colors ${
-                  dateFrom === '2026-04-01' && dateTo === '2026-07-31'
-                    ? 'bg-slate-800 text-cyan-300 border-slate-700 font-semibold'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
-                }`}
-              >
-                Apr–Jul 2026
-              </button>
-            </div>
-
-            {/* Plant Dropdown */}
-            <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">Plant:</span>
-              <select
-                value={selectedPlant}
-                onChange={(e) => setSelectedPlant(e.target.value)}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="All" className="bg-slate-900 text-slate-200">All 8 Plants</option>
-                {ALL_PLANTS.map(p => (
-                  <option key={p} value={p} className="bg-slate-900 text-slate-200">Plant {p}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Operating Regime Selector */}
-            <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-              <span className="text-slate-400 font-medium">Regime:</span>
-              <select
-                value={selectedRegime}
-                onChange={(e) => setSelectedRegime(e.target.value)}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer text-xs"
-              >
-                <option value="STEADY_STATE" className="bg-slate-900 text-slate-200">Steady State (Nominal)</option>
-                <option value="ALL_VALID" className="bg-slate-900 text-slate-200">All Valid Shifts</option>
-                <option value="CARRYOVER" className="bg-slate-900 text-slate-200">Carryover &amp; Drainage</option>
-                <option value="ALL_RECORDS" className="bg-slate-900 text-slate-200">All Historical Records</option>
-              </select>
-            </div>
+        {/* Active Context Row */}
+        <div className="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-slate-400 font-semibold text-[11px]">Diagnostics Context:</span>
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-cyan-300 border border-slate-700">
+              {dateFrom} to {dateTo}
+            </span>
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+              Plant: {selectedPlant}
+            </span>
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+              Domain: {selectedDomain}
+            </span>
+            <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+              cohortView === 'BEST' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+            }`}>
+              Cohort: {cohortView === 'BEST' ? 'Top 10% (Best)' : 'Bottom 10% (Worst)'}
+            </span>
           </div>
 
           <div className="text-[11px] text-slate-400 flex items-center gap-1.5">

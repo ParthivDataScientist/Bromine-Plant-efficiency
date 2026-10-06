@@ -1,169 +1,202 @@
-# 🧪 Industrial Bromine Plant Efficiency & AI Analytics Platform
+# 🧪 Industrial Bromine Plant Efficiency Platform (v2.0)
 
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/Frontend-React_18-61DAFB.svg?style=flat&logo=react)](https://reactjs.org/)
-[![TailwindCSS](https://img.shields.io/badge/Styling-TailwindCSS-38B2AC.svg?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
-[![Machine Learning](https://img.shields.io/badge/ML-Scikit--Learn_%7C_XGBoost_%7C_SHAP-F7931E.svg?style=flat&logo=scikit-learn)](https://scikit-learn.org/)
-[![Google Gemini](https://img.shields.io/badge/AI-Google_Gemini_Flash-8E75B2.svg?style=flat&logo=google)](https://ai.google.dev/)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/API-FastAPI%20Gateway-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
+[![React 18](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite-61DAFB.svg?logo=react)](https://reactjs.org/)
+[![Machine Learning](https://img.shields.io/badge/ML-Random%20Forest%20v2.0-F7931E.svg?logo=scikit-learn)](https://scikit-learn.org/)
+[![Safety](https://img.shields.io/badge/Safety-Zero%20Actuation%20Enforced-critical.svg)](#-safety-directive--zero-autonomous-actuation)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An enterprise-grade industrial analytics, machine learning, and AI-driven Root Cause Analysis (RCA) platform designed for **multistage Bromine ($Br_2$) extraction plants** (Plants S-3 through S-10).
-
-The platform integrates chemical reaction stoichiometry, column hydraulics, physics-informed machine learning, and generative AI to diagnose yield losses, optimize chemical consumption, and prescribe golden operating setpoints.
-
----
-
-## 📌 Key Capabilities
-
-### 1. 📊 Plant Performance & Yield Diagnostics
-* **Live Fleet Tracking:** Monitor real-time Bromine Recovery (%), Daily & Shift-wise Bromine Production (MT), Bittern Feed Volume ($m^3$), and Bittern GPL ($g/L$).
-* **Consumption Tracking:** Automated calculation of **Chlorine Consumption per MT $Br_2$** and **Acid Consumption per MT $Br_2$** against historical and stoichiometric targets.
-* **Operating Regime Segregation:** Multi-regime filtering across *Steady State*, *Transient / Startup*, and *High / Low GPL* conditions.
-
-### 2. 🔍 Industrial Root Cause Analysis (RCA) Engine
-* **Cohort Benchmarking:** Categorizes plant operations into **Worst Batches (Deficit)**, **Baseline Batches**, and **Golden Best Batches**, visualizing parameter distributions side-by-side with formatted data labels.
-* **Physics-Informed Anomaly Detection:** Pinpoints column dry-out, channel flooding, chlorine slippage, reaction pH shifts, and thermal condenser limits.
-* **Dual-Tier AI Diagnostic Engine:**
-  * **Tier 1 (Gemini 2.0 Flash / 1.5 Flash):** Generates shift-by-shift diagnostic synthesis, identifying mechanical and chemical failure mechanisms.
-  * **Tier 2 (Deterministic Engineering Fallback):** Real-time stoichiometric rule engine that delivers instant root-cause reports even in offline/air-gapped industrial environments.
-
-### 3. 🤖 Machine Learning & SHAP Interpretability
-* **Model Ensembles:** Trained on historical telemetry using Random Forest, Extra Trees, Gradient Boosting, XGBoost, LightGBM, and CatBoost.
-* **SHAP Explainability:** Utilizes `shap.TreeExplainer` on validation cohorts to calculate mean absolute game-theoretic feature attributions ($|\phi_j|$), uncovering the primary drivers of yield efficiency.
-* **Automated Hyperparameter Tuning:** Optuna Bayesian optimization for hyperparameters with temporal cross-validation.
-* **Multi-Plant Transfer & Isolation:** Global models with one-hot plant encoding alongside plant-specific fine-tuned estimators.
-
-### 4. 🎯 Prescriptive Advisory & Parameter Optimizer
-* **Unified Yield & Recipe Predictor:** Predicts Bromine Production (MT) and recommends optimal DCS operating setpoints (Bittern Feed Rate, Chlorine Flow, Acid Flow, Reaction pH, Column Differential Pressures) in a single workflow.
-* **Boundary & Safety Constraints:** Ensures all recommended recipes strictly comply with physical plant envelopes and equipment operating limits.
-
-### 5. ⚖️ Stoichiometric Mass Balance & Physics Engine
-* **Halogen Displacement Dynamics:** $\text{Cl}_2 + 2\text{Br}^- \rightarrow 2\text{Cl}^- + \text{Br}_2$
-* **Packed Tower Hydraulics:** Monitors differential pressure ($\Delta P$) across stripping columns AB-1 and AB-2 to detect foaming or flooding.
+An enterprise-grade industrial analytics, machine learning digital twin, Root Cause Analysis (RCA), and prescriptive setpoint advisory platform engineered for multi-stage chemical **Bromine ($Br_2$) Extraction Plants** (Fleet Units S-3 through S-10).
 
 ---
 
-## 🛠️ Technology Stack
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Backend Framework** | Python 3.10+, FastAPI, Uvicorn, Pydantic |
-| **Data & ORM** | SQLAlchemy, SQLite, Pandas, NumPy |
-| **Machine Learning** | Scikit-Learn, XGBoost, LightGBM, CatBoost, SHAP, Optuna |
-| **Generative AI** | Google Generative AI (`google-generativeai`), Gemini 2.0 Flash / 1.5 Flash |
-| **Frontend UI** | React 18, Vite, TailwindCSS, Headless UI, FontAwesome |
-| **Data Visualization** | Chart.js 4, `react-chartjs-2`, `chartjs-plugin-datalabels` |
+> [!IMPORTANT]
+> ### 🛑 Safety Directive: Zero Autonomous Actuation
+> 
+> The platform operates exclusively in **Read-Only Decision Support Mode** (`READ_ONLY_DECISION_SUPPORT`).
+> 
+> * **No PLC / DCS / SCADA Direct Control**: The system possesses zero physical or programmatic actuation capabilities. It cannot override valves, motors, or chemical feed rates.
+> * **Human-in-the-Loop Mandate**: All optimization outputs, setpoint recommendations, and diagnostic alerts are strictly advisory. They require manual review, cross-checking against DCS gauges, and physical confirmation by a qualified Shift In-Charge or Process Operator.
+> * **Physical Safety Envelope**: All recommendations are pre-filtered through non-negotiable chemical and mechanical boundary limits (`configs/safety_limits.yaml`).
 
 ---
 
-## 📂 Repository Structure
+## 📌 Core Capabilities
+
+1. **📊 Fleet Yield Diagnostics & Mass Balance**:
+   * Continuous tracking of Bromine Recovery (%), daily and shift-wise production (MT), raw bittern feed volume ($m^3/\text{hr}$), and Bittern GPL ($g/L$).
+   * Stoichiometric chemical mass balance comparing theoretical halogen displacement ($\text{Cl}_2 + 2\text{Br}^- \rightarrow 2\text{Cl}^- + \text{Br}_2$) against actual chlorine and steam consumption.
+2. **🔍 Industrial Root Cause Analysis (RCA)**:
+   * Multi-cohort benchmarking dividing operational shifts into **Worst (Deficit)**, **Baseline**, and **Golden Best** cohorts.
+   * Parameter correlation scatter plots with Pearson $r$ correlation coefficients and safe operating clusters.
+3. **🤖 Digital Twin Simulation & Explainability**:
+   * Machine learning digital twin ($R^2 = 0.835$, $\text{RMSE} = 18.2\text{ kg/hr}$) predicting bromine yield from raw brine infeed, thermal conditions, and reagent injection rates.
+   * Integrated TreeSHAP feature attributions explaining the physical root causes of predicted recovery changes.
+4. **🎯 Prescriptive Advisory & Constrained Optimization**:
+   * Multi-objective Bayesian Optimization (Optuna) prescribing optimal DCS setpoint candidates (chlorine flow, steaming temperature, feed pH).
+   * Strict rate-of-change (slew rate) limits preventing hydraulic surging or column flooding.
+5. **🛡️ Data Quality & Automated Monitoring**:
+   * Schema enforcement and physical boundary clipping for 15-minute telemetry streams.
+   * Kolmogorov-Smirnov drift detection and rolling MAPE performance tracking.
+
+---
+
+## 📂 Production Repository Structure
 
 ```text
-├── backend/
-│   ├── app/
-│   │   ├── main.py                     # FastAPI application entrypoint
-│   │   ├── database.py                 # Database connection & session factory
-│   │   ├── schemas.py                  # Pydantic data schemas & request models
-│   │   ├── ml/                         # ML pipelines, SHAP explainers & Optuna tuners
-│   │   │   ├── evaluation.py           # Metrics & SHAP importance calculation
-│   │   │   ├── training.py             # Model training & serialization
-│   │   │   ├── plant_models.py         # Multi-plant modeling strategies
-│   │   │   └── feature_engineering.py  # Feature transforms & domain variables
-│   │   ├── ml_prescriptive/            # Optimization & setpoint advisory engine
-│   │   ├── ml_production/              # Production baseline models & leakage guards
-│   │   ├── mass_balance/               # Stoichiometric chemical physics engine
-│   │   └── routers/                    # API endpoints
-│   │       ├── dashboard.py            # Overview KPIs & plant telemetry
-│   │       ├── rca.py                  # Root Cause Analysis & Gemini AI engine
-│   │       ├── compare.py              # Cross-plant benchmarking
-│   │       └── ml_routes.py            # Prediction & advisory API
-├── frontend/
-│   ├── src/
-│   │   ├── components/                 # Reusable UI components (Navbar, FilterBar, KPI cards)
-│   │   ├── pages/                      # Application views
-│   │   │   ├── DashboardPage.jsx       # Plant overview & live metrics
-│   │   │   ├── RcaPage.jsx             # Benchmark distribution & AI diagnostics
-│   │   │   ├── MlOperationsPage.jsx    # Model inference & advisory input
-│   │   │   ├── MlPerformancePage.jsx   # Model performance & actual vs predicted curves
-│   │   │   ├── OptimizationLabPage.jsx # Prescriptive recipe optimizer
-│   │   │   └── ComparePage.jsx         # Multi-plant comparison matrix
-│   │   ├── App.jsx                     # Root React application & routing
-│   │   └── index.css                   # Global CSS & Tailwind design tokens
-│   ├── package.json                    # Frontend dependencies
-│   └── vite.config.js                  # Vite configuration & proxy rules
-├── src/                                # Core data ingestion & ETL pipelines
-├── tests/                              # Automated test suites
-├── start.py                            # Unified application launcher (Backend + Static Server)
-├── main.py                             # Standalone API runner
-├── .gitignore                          # Strict rules excluding datasets, PowerBI & secrets
-└── README.md                           # Project documentation
+Bromine-Plant-efficiency/
+├── configs/                   # Hierarchical YAML configuration
+│   ├── base.yaml              # Global server, database & logging defaults
+│   ├── development.yaml       # Development environment overrides
+│   ├── production.yaml        # Production environment connection settings
+│   ├── data_schema.yaml       # Canonical sensor schema definitions
+│   ├── feature_config.yaml    # Feature selection & lag parameters
+│   ├── model_config.yaml      # Model hyperparameters & training settings
+│   └── safety_limits.yaml     # Hard plant physical operating bounds
+├── src/bromine_efficiency/    # Core production Python package
+│   ├── ingestion/             # Database connectors & non-destructive file loaders
+│   ├── validation/            # Schema validation, range gates, plant safety rules
+│   ├── processing/            # Sensor cleaning, outlier clipping, imputers
+│   ├── features/              # Stoichiometric ratios & temporal features
+│   ├── models/                # Model registry, predictor, training, SHAP explainers
+│   ├── optimization/          # Constrained optimizer & recommendation engine
+│   ├── monitoring/            # Data/model drift detection & audit logger
+│   ├── api/                   # Clean REST API endpoints & application factory
+│   └── utils/                 # Config loader, structured logger, exceptions
+├── backend/app/               # Backward-compatible API routers & database hooks
+├── frontend/                  # Modern React 18 + Vite + TailwindCSS dashboard
+├── data/                      # Structured data lifecycle directories
+│   ├── raw/                   # Immutable raw DCS files (read-only, never altered)
+│   ├── interim/               # Intermediate parsed/cleaned data
+│   ├── processed/             # Clean modeling features
+│   └── external/              # External benchmarks and calibration files
+├── models/                    # Model store
+│   ├── approved/              # Production-ready serialized model artifacts
+│   └── model_metadata/        # Model cards, metric manifests, SHA256 hashes
+├── notebooks/                 # Documented, sequential analysis notebooks
+│   ├── 01_data_understanding.ipynb
+│   ├── 02_data_quality_eda.ipynb
+│   ├── 03_feature_experiments.ipynb
+│   └── 04_model_experiments.ipynb
+├── scripts/                   # Operational CLI utilities
+│   ├── run_training.py        # Model training and validation pipeline
+│   ├── run_batch_scoring.py   # Offline batch scoring CLI
+│   ├── validate_data.py       # Data quality validation & reporting
+│   └── migrate_legacy_files.py# Database schema and table migration
+├── tests/                     # Automated test suites
+│   ├── unit/                  # Config, safety limits, features, validation tests
+│   ├── data/                  # DCS file loader & data pipeline tests
+│   ├── api/                   # REST API endpoint tests & safety verification
+│   └── integration/           # End-to-end data-to-prediction integration tests
+├── docs/                      # Comprehensive engineering documentation suite
+│   ├── architecture.md        # System architecture, data flow & component design
+│   ├── data_dictionary.md     # Sensor tags, physical units, normal & trip limits
+│   ├── model_card.md          # Model card: Random Forest Twin v2.0
+│   ├── safety_and_governance.md# Safety directives, zero-actuation & human-in-loop SOP
+│   ├── deployment.md          # Infrastructure guide, Docker setup & healthchecks
+│   ├── user_guide.md          # Operator & Process Engineer manual
+│   └── api_reference.md       # Complete REST API specification
+├── Dockerfile                 # Multi-stage production container build
+├── docker-compose.yml         # Container orchestration with MySQL 8.0
+├── Makefile                   # Standard developer workflow commands
+├── pyproject.toml             # PEP 621 packaging & dependency specification
+├── start.py                   # Unified application launcher (API + static SPA)
+└── LICENSE                    # MIT License with Industrial Safety Disclaimer
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Quick Start Guide
 
 ### 1. Prerequisites
-* **Python**: `3.10` or higher
-* **Node.js**: `v18.0.0` or higher (with `npm`)
-* **Git**
+- Python 3.10, 3.11, or 3.12
+- Node.js 18+ and npm
+- MySQL 8.0+ (or in-memory SQLite test fallback)
 
-### 2. Clone the Repository
+### 2. Installation
+Clone the repository and set up a virtual environment:
+
 ```bash
+# Clone repository
 git clone https://github.com/ParthivDataScientist/Bromine-Plant-efficiency.git
 cd Bromine-Plant-efficiency
+
+# Set up virtual environment
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+
+# Install editable package with development dependencies
+pip install -e ".[dev]"
 ```
 
-### 3. Backend Setup
-Create and activate a virtual environment:
+### 3. Environment Configuration
+Copy `.env.example` to `.env` and configure your credentials:
 ```bash
-# Windows
-python -m venv venv
-venv\Scripts\activate
-
-# Linux / macOS
-python3 -m venv venv
-source venv/bin/activate
+cp .env.example .env
 ```
 
-Install backend dependencies:
+### 4. Build Frontend & Launch
 ```bash
-pip install fastapi uvicorn sqlalchemy pandas numpy scikit-learn xgboost lightgbm catboost shap optuna google-generativeai requests pydantic python-dotenv
-```
+# Compile React SPA bundle
+cd frontend && npm install && npm run build && cd ..
 
-### 4. Configure Environment Variables
-Create a `.env` file in the root directory (or in `backend/`):
-```env
-# Google Gemini API Key (Optional: for Generative AI RCA Engine)
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.0-flash
-```
-*(Note: If no API key is provided, the platform automatically falls back to the deterministic chemical engineering rules engine).*
-
-### 5. Frontend Build
-Navigate to the `frontend` directory, install packages, and compile the production build:
-```bash
-cd frontend
-npm install
-npm run build
-cd ..
-```
-
-### 6. Launch Application
-Start the unified full-stack server using `start.py`:
-```bash
+# Launch production unified server
 python start.py
 ```
-Open your browser and navigate to:
+Open your browser at `http://localhost:8000` to access the application.
+
+---
+
+## 🛠️ Developer Workflow (`Makefile`)
+
+The included `Makefile` provides standardized commands:
+
+| Command | Action |
+| :--- | :--- |
+| `make install` | Install editable package and dependencies. |
+| `make test` | Run complete unit, API, data, and integration test suites. |
+| `make lint` | Run code quality checks via Ruff. |
+| `make format` | Format code via Black and Ruff. |
+| `make build-frontend` | Compile React SPA into `frontend/dist`. |
+| `make run` | Launch unified application server on port 8000. |
+| `make train` | Execute model training pipeline (`scripts/run_training.py`). |
+| `make validate` | Run non-destructive data validation scanner (`scripts/validate_data.py`). |
+| `make clean` | Remove temporary cache and build artifacts. |
+
+---
+
+## 🐳 Docker Deployment
+
+Deploy the entire stack (MySQL 8.0 + Compiled App) using Docker Compose:
+
+```bash
+docker compose up -d --build
 ```
-http://localhost:8000
+
+Verify service health:
+```bash
+curl http://localhost:8000/health
 ```
 
 ---
 
-## 🔒 Security & Data Isolation
-This repository contains **source code only**. All plant historical telemetry, production logs, proprietary datasets (`*.csv`, `*.xlsx`, `*.pbix`, `*.db`), and private API keys are strictly excluded from version control via `.gitignore`.
+## 📚 Technical Documentation Suite
+
+For detailed engineering and operational specifications, consult the documents in `docs/`:
+
+* 🏛️ **[System Architecture](docs/architecture.md)** — Architectural design, data flow, ML pipelines.
+* 📖 **[Data Dictionary](docs/data_dictionary.md)** — Sensor tag definitions, engineering units, safety limits.
+* 🤖 **[Model Card](docs/model_card.md)** — Random Forest v2.0 documentation, metrics ($R^2=0.835$), SHAP importance.
+* 🛡️ **[Safety & AI Governance](docs/safety_and_governance.md)** — Zero-actuation mandate and human-in-the-loop SOP.
+* 🚀 **[Deployment Guide](docs/deployment.md)** — Infrastructure requirements, Nginx reverse proxy, backups.
+* 🧑‍💻 **[Operator User Guide](docs/user_guide.md)** — Dashboard navigation, RCA, and simulation manual.
+* 🌐 **[REST API Reference](docs/api_reference.md)** — Complete endpoint catalog, schemas, and status codes.
 
 ---
 
-## 📄 License
-Internal proprietary chemical engineering & analytics software developed for Bromine Extraction Plant Optimization. All rights reserved.
+## 📄 License & Safety Disclaimer
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+
+**Safety Disclaimer**: This software is designed solely as an advisory decision-support system. It does not provide automated control of physical plant machinery, safety instrumented systems, or emergency shutdowns. Users must verify all recommendations against primary plant instrumentation.

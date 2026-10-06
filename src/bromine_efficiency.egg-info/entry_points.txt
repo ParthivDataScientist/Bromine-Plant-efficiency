@@ -1,0 +1,4 @@
+[console_scripts]
+bromine-api = bromine_efficiency.api.main:main
+bromine-ingest = scripts.validate_data:main
+bromine-train = scripts.run_training:main

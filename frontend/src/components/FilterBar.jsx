@@ -1,12 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react'
-import Telemetry5MinModal from './Telemetry5MinModal'
 
 export default function FilterBar({ filters, setFilters, onFilterChange, onApply, regime, onRegimeChange, gpl, onGplChange }) {
   const ALL_PLANTS = ['S-3', 'S-4', 'S-5', 'S-6', 'S-7', 'S-8', 'S-9', 'S-10']
   const ALL_SHIFTS = ['Shift 1', 'Shift 2', 'Shift 3']
   const [plantDropdownOpen, setPlantDropdownOpen] = useState(false)
   const [shiftDropdownOpen, setShiftDropdownOpen] = useState(false)
-  const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false)
   const dropdownRef = useRef(null)
   const shiftDropdownRef = useRef(null)
 
@@ -81,7 +79,7 @@ export default function FilterBar({ filters, setFilters, onFilterChange, onApply
   }
 
   return (
-    <>
+    <div className="w-full">
       <div className="relative z-30 bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 mb-6 shadow-md backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           
@@ -130,17 +128,6 @@ export default function FilterBar({ filters, setFilters, onFilterChange, onApply
                 Monthly
               </button>
             </div>
-
-            {/* Dedicated 15-Min Telemetry Button */}
-            <button
-              type="button"
-              onClick={() => setIsTelemetryModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition-colors shadow-sm"
-              title="Open single-day 15-minute DCS telemetry view"
-            >
-              <i className="fa-solid fa-clock-rotate-left text-cyan-400 text-[11px]"></i>
-              <span>15-Min Telemetry</span>
-            </button>
           </div>
 
           {/* Right Group: Plants, Shifts, Regime & Apply */}
@@ -306,14 +293,6 @@ export default function FilterBar({ filters, setFilters, onFilterChange, onApply
 
         </div>
       </div>
-
-      {/* Universal 5-Min Telemetry Modal */}
-      <Telemetry5MinModal
-        isOpen={isTelemetryModalOpen}
-        onClose={() => setIsTelemetryModalOpen(false)}
-        initialDate={filters.date_to || filters.date_from || '2026-04-15'}
-        initialPlant={selectedPlants[0] || 'S-3'}
-      />
-    </>
+    </div>
   )
 }

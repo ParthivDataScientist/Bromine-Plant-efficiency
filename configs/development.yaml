@@ -1,0 +1,15 @@
+environment: "development"
+
+server:
+  reload: true
+
+logging:
+  level: "DEBUG"
+
+database:
+  allow_sqlite_test_fallback: true
+  pool_size: 5
+  max_overflow: 5
+
+optimization:
+  default_evaluations: 50

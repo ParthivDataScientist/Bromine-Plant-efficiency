@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import FilterBar from '../components/FilterBar'
 import Telemetry5MinModal from '../components/Telemetry5MinModal'
 import { Chart, Line, Bar, Scatter } from 'react-chartjs-2'
 import ChartCard from '../components/ChartCard'
+import { useFilters } from '../context/FilterContext'
 
 // Helper to format AI response text beautifully without raw markdown asterisks
 function FormattedAiContent({ content }) {
@@ -183,13 +183,7 @@ const FLOW_SUBGROUPS = [
 
 
 export default function RcaPage() {
-  const [filters, setFilters] = useState({
-    date_from: '2026-04-01',
-    date_to: '2026-04-30',
-    plants: 'S-3,S-4,S-5,S-6,S-7,S-8,S-9,S-10',
-    shifts: 'Shift 1,Shift 2,Shift 3',
-    granularity: 'day'
-  })
+  const { filters, setFilters } = useFilters()
 
   // Multi-select Cohort Filters: Array of selected cohorts (e.g. ['WORST', 'BASELINE', 'BEST'])
   const [selectedCohorts, setSelectedCohorts] = useState(['WORST', 'BASELINE', 'BEST'])
@@ -556,7 +550,7 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
 
   useEffect(() => {
     fetchOverviewAndEvents()
-  }, [])
+  }, [filters])
 
   useEffect(() => {
     fetchCohortDistribution(filters, selectedRegime, cohortParamCategory, selectedGpl)
@@ -1498,19 +1492,7 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         </div>
       </div>
 
-      {/* 2. Filter Bar */}
-      <div className="relative z-30">
-        <FilterBar
-          filters={filters}
-          setFilters={setFilters}
-          onApply={() => fetchOverviewAndEvents(selectedRegime)}
-          regime={selectedRegime}
-          onRegimeChange={(newRegime) => {
-            setSelectedRegime(newRegime)
-            fetchOverviewAndEvents(newRegime)
-          }}
-        />
-      </div>
+      {/* 2. Performance Classification Cohort KPI Cards follow immediately */}
 
       {/* 3. Three Main Performance Classification Cohort KPI Cards */}
       <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1596,7 +1578,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
       {/* 4. Historical Performance Graph */}
       <ChartCard
         title="Historical Performance Trend & Cohort Comparison"
-        subtitle="Shift-level Bromine Recovery % over time. Multi-selected cohorts are highlighted together. Click any point to select an event."
         icon="fa-solid fa-chart-line text-cyan-400"
         className="glass-card p-5 border-white/10"
         headerRight={
@@ -2753,7 +2734,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
               {/* Right Column: Historical Scatter Plot & Correlation */}
               <ChartCard
                 title={`Historical Relationship: ${currentParamObj.name} vs. Recovery`}
-                subtitle={`Pearson Correlation: r = ${activeCorrR} • Range: ${activeScatterRange.label} (${filteredScatterPoints.length} observations in ${scatterYearFilter === 'ALL' ? 'Total' : scatterYearFilter})`}
                 icon="fa-solid fa-chart-simple text-cyan-400"
                 className="lg:col-span-7 glass-card p-5 border-white/10 flex flex-col justify-between"
                 headerRight={
@@ -2833,7 +2813,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
           {/* 9. Context Window: Timeline (±7 Days around Event) */}
           <ChartCard
             title="Event Context Timeline (±7 Days Window)"
-            subtitle={`Tracking ${currentParamObj?.name || 'Parameter'} and Recovery % from ${analysisData?.timeline_context?.window_start} to ${analysisData?.timeline_context?.window_end}`}
             icon="fa-solid fa-clock-rotate-left text-emerald-400"
             className="glass-card p-5 border-white/10"
             headerRight={

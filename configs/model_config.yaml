@@ -1,0 +1,59 @@
+version: "2.0"
+
+models:
+  baseline_median:
+    type: "statistical"
+    description: "Historical median recovery baseline estimator"
+    enabled: true
+
+  baseline_linear:
+    type: "linear"
+    description: "Ridge regression linear baseline on stoichiometric ratios"
+    alpha: 1.0
+    enabled: true
+
+  random_forest:
+    type: "tree_ensemble"
+    description: "Production Random Forest Regressor"
+    n_estimators: 45
+    max_depth: 10
+    min_samples_split: 5
+    min_samples_leaf: 2
+    random_state: 42
+    n_jobs: 2
+    enabled: true
+
+  xgboost:
+    type: "gradient_boosted_tree"
+    description: "XGBoost Regressor"
+    n_estimators: 100
+    learning_rate: 0.05
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    random_state: 42
+    enabled: true
+
+  lightgbm:
+    type: "gradient_boosted_tree"
+    description: "LightGBM Regressor"
+    n_estimators: 100
+    learning_rate: 0.05
+    num_leaves: 31
+    random_state: 42
+    enabled: true
+
+cross_validation:
+  strategy: "TimeSeriesSplit"
+  n_splits: 3
+  test_size_ratio: 0.15
+
+acceptance_criteria:
+  min_r2: 0.75
+  max_rmse_kg: 220.0
+  max_mae_kg: 160.0
+  must_beat_baseline: true
+
+explainability:
+  shap_sample_size: 150
+  method: "TreeExplainer"

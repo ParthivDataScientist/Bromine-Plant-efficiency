@@ -1,0 +1,44 @@
+app:
+  name: "Bromine Plant Efficiency Analytics"
+  version: "2.0.0"
+  description: "Enterprise decision support and predictive analytics for bromine extraction plants"
+  plants: ["S-3", "S-4", "S-5", "S-6", "S-7", "S-8", "S-9", "S-10"]
+  single_circular_plants: ["S-3", "S-4"]
+  dual_circular_plants: ["S-5", "S-6", "S-7", "S-8", "S-9", "S-10"]
+  default_plant: "S-3"
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+  reload: false
+  cors_origins: ["*"]
+
+database:
+  driver: "mysql+pymysql"
+  host: "localhost"
+  port: 3306
+  name: "Bromine"
+  charset: "utf8mb4"
+  pool_size: 10
+  max_overflow: 20
+  pool_timeout: 30
+  pool_recycle: 1800
+  pool_pre_ping: true
+
+paths:
+  data_raw: "data/raw"
+  data_interim: "data/interim"
+  data_processed: "data/processed"
+  models_approved: "models/approved"
+  models_candidates: "models/candidates"
+  models_metadata: "models/model_metadata"
+  logs: "pipeline.log"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+governance:
+  allow_direct_actuation: false
+  mandatory_engineer_review: true
+  enable_audit_logging: true

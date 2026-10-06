@@ -14,7 +14,8 @@ export const PARAM_GROUPS = {
       { key: 'stoich_ratio', label: 'Chlorine Stoich Ratio', color: '#a78bfa', yAxisID: 'y1' },
       { key: 'bittern_flow', label: 'Bittern Flow (m³/hr)', color: '#38bdf8', yAxisID: 'y' },
       { key: 'chlorine_flow', label: 'Chlorine Flow (kg/hr)', color: '#34d399', yAxisID: 'y1' },
-      { key: 'ph_1', label: 'Reaction pH 1', color: '#fbbf24', yAxisID: 'y2' }
+      { key: 'ph_1', label: 'Reaction pH 1', color: '#fbbf24', yAxisID: 'y2' },
+      { key: 'ph_3', label: 'Process pH 3', color: '#f87171', yAxisID: 'y2' }
     ]
   },
   REACTION: {
@@ -25,7 +26,8 @@ export const PARAM_GROUPS = {
       { key: 'bittern_flow', label: 'Bittern Flow (m³/hr)', color: '#38bdf8', yAxisID: 'y' },
       { key: 'chlorine_flow', label: 'Chlorine Flow (kg/hr)', color: '#34d399', yAxisID: 'y1' },
       { key: 'ph_1', label: 'Reaction pH 1', color: '#fbbf24', yAxisID: 'y2' },
-      { key: 'ph_2', label: 'Reaction pH 2', color: '#f472b6', yAxisID: 'y2' }
+      { key: 'ph_2', label: 'Reaction pH 2', color: '#f472b6', yAxisID: 'y2' },
+      { key: 'ph_3', label: 'Process pH 3', color: '#f87171', yAxisID: 'y2' }
     ]
   },
   FLOWS: {

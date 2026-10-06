@@ -137,7 +137,14 @@ def main() -> None:
 
     try:
         import uvicorn
-        uvicorn.run("backend.app.main:app", host="0.0.0.0", port=PORT, log_level="info", reload=True)
+        # Prioritize the production modular application, with fallback to legacy backend
+        app_target = "bromine_efficiency.api.main:app"
+        try:
+            import bromine_efficiency.api.main
+        except ImportError:
+            app_target = "backend.app.main:app"
+
+        uvicorn.run(app_target, host="0.0.0.0", port=PORT, log_level="info", reload=True)
     except Exception as e:
         log("SERVER", f"Failed to start server: {e}", RED)
 

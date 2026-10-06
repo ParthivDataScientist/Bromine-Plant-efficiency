@@ -1,0 +1,16 @@
+environment: "production"
+
+server:
+  reload: false
+
+logging:
+  level: "INFO"
+
+database:
+  allow_sqlite_test_fallback: false
+  pool_size: 20
+  max_overflow: 30
+  pool_timeout: 45
+
+optimization:
+  default_evaluations: 100

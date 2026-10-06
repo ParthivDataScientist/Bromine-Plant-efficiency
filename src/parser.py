@@ -295,6 +295,7 @@ class PlantDataParser:
 
         mapped_cols = {}
         for col in range(df.shape[1]):
+            r5_raw = str(h5.iloc[col]).lower().strip() if pd.notnull(h5.iloc[col]) else ""
             r5 = str(h5_ff.iloc[col]).lower().strip() if pd.notnull(h5_ff.iloc[col]) else ""
             r6 = str(h6_ff.iloc[col]).lower().strip() if pd.notnull(h6_ff.iloc[col]) else ""
             r7 = str(h7.iloc[col]).lower().strip() if pd.notnull(h7.iloc[col]) else ""
@@ -345,13 +346,13 @@ class PlantDataParser:
                         mapped_cols['circulation_pressure_ab2_mid'] = col
                     elif 'bot' in r7:
                         mapped_cols['circulation_pressure_ab2_botm'] = col
-            elif 'ph-1' in r5:
+            elif ('ph-1' in r5_raw or 'ph 1' in r5_raw or 'ph-1' in r5) and 'ph_1' not in mapped_cols:
                 mapped_cols['ph_1'] = col
-            elif 'ph-2' in r5:
+            elif ('ph-2' in r5_raw or 'ph 2' in r5_raw or 'ph-2' in r5) and 'ph_2' not in mapped_cols:
                 mapped_cols['ph_2'] = col
-            elif 'air pressure' in r5:
+            elif ('air pressure' in r5_raw or 'air pressure' in r5) and 'air_pressure' not in mapped_cols:
                 mapped_cols['air_pressure'] = col
-            elif 'vibration' in r5:
+            elif ('vibration' in r5_raw or 'vibration' in r5) and 'vibration_indicator' not in mapped_cols:
                 mapped_cols['vibration_indicator'] = col
             elif 'manometer' in r5:
                 if 'suction' in r6:
@@ -368,7 +369,7 @@ class PlantDataParser:
                     mapped_cols['blower_current'] = col
                 else:
                     mapped_cols['blower_rpm'] = col
-            elif 'ph-3' in r5:
+            elif ('ph-3' in r5_raw or 'ph 3' in r5_raw or 'ph3' in r5_raw or 'ph-3' in r5 or 'ph 3' in r5) and 'ph_3' not in mapped_cols:
                 mapped_cols['ph_3'] = col
                 
         return mapped_cols

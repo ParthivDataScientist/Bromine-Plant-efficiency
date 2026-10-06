@@ -17,7 +17,7 @@ def normalize_shift(s: str) -> str:
             return f"Shift {n}"
     return s
 
-def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats, regime="STEADY_STATE"):
+def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats, regime="STEADY_STATE", gpl_min=None, gpl_max=None):
     if not plant_list or not shift_pats:
         return {}
 
@@ -78,6 +78,15 @@ def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats, regim
             if r["regime"] != "DATA_ANOMALY":
                 continue
         # If regime == "ALL_RECORDS", keep all!
+
+        # Filter by requested Bittern GPL Range
+        bgpl = r.get("bittern_gpl")
+        if gpl_min is not None:
+            if bgpl is None or float(bgpl) < float(gpl_min):
+                continue
+        if gpl_max is not None:
+            if bgpl is None or float(bgpl) > float(gpl_max):
+                continue
 
         rows.append(r)
 
@@ -220,6 +229,7 @@ def fetch_period_summary(conn, date_from, date_to, plant_list, shift_pats, regim
             "specific_so2":      round(total_so2 / total_prod, 4) if total_prod > 0 else 0,
             "specific_water":    round(total_water / total_prod, 4) if total_prod > 0 else 0,
             "plant_running_hours": round(len(rows) * 8.0, 1),
+            "matched_shifts": len(rows),
             "plant_availability_pct": 92.5,
         },
         "waterfall": waterfall,
@@ -235,7 +245,10 @@ def compare_periods(
     period_b_to: str = Query("2026-05-31"),
     shifts: Optional[str] = Query(None),
     plants: Optional[str] = Query(None),
-    regime: Optional[str] = Query("STEADY_STATE")
+    regime: Optional[str] = Query("STEADY_STATE"),
+    gpl_preset: Optional[str] = Query("ALL"),
+    gpl_min: Optional[float] = Query(None),
+    gpl_max: Optional[float] = Query(None),
 ):
     ALL_PLANTS = ["S-3", "S-4", "S-5", "S-6", "S-7", "S-8", "S-9", "S-10"]
     ALL_SHIFTS = ["Shift 1", "Shift 2", "Shift 3"]
@@ -253,9 +266,29 @@ def compare_periods(
         num = sh.replace("Shift ", "").strip()
         shift_pats.extend([f"Shift{num}", f"Shift {num}"])
 
+    # Resolve effective GPL thresholds
+    p_upper = str(gpl_preset or "ALL").upper()
+    eff_min = gpl_min
+    eff_max = gpl_max
+    if p_upper == "LEAN":
+        eff_min = None
+        eff_max = 0.40
+    elif p_upper == "NOMINAL":
+        eff_min = 0.40
+        eff_max = 0.50
+    elif p_upper == "OPTIMAL":
+        eff_min = 0.45
+        eff_max = 0.55
+    elif p_upper == "RICH":
+        eff_min = 0.55
+        eff_max = None
+    elif p_upper == "ALL":
+        eff_min = None
+        eff_max = None
+
     with engine.connect() as conn:
-        res_a = fetch_period_summary(conn, period_a_from, period_a_to, plant_list, shift_pats, regime=regime)
-        res_b = fetch_period_summary(conn, period_b_from, period_b_to, plant_list, shift_pats, regime=regime)
+        res_a = fetch_period_summary(conn, period_a_from, period_a_to, plant_list, shift_pats, regime=regime, gpl_min=eff_min, gpl_max=eff_max)
+        res_b = fetch_period_summary(conn, period_b_from, period_b_to, plant_list, shift_pats, regime=regime, gpl_min=eff_min, gpl_max=eff_max)
 
         return {
             "period_a": res_a,
@@ -265,7 +298,16 @@ def compare_periods(
                 "period_b_range": f"{period_b_from} to {period_b_to}",
                 "plants_selected": plant_list,
                 "shifts_selected": shift_list,
-                "regime_selected": regime or "STEADY_STATE"
+                "regime_selected": regime or "STEADY_STATE",
+                "gpl_filter": {
+                    "preset": p_upper,
+                    "min": eff_min,
+                    "max": eff_max,
+                    "period_a_matched_shifts": res_a.get("kpi", {}).get("matched_shifts", 0) if isinstance(res_a, dict) else 0,
+                    "period_b_matched_shifts": res_b.get("kpi", {}).get("matched_shifts", 0) if isinstance(res_b, dict) else 0,
+                    "period_a_avg_gpl": res_a.get("kpi", {}).get("avg_bittern_gpl", 0) if isinstance(res_a, dict) else 0,
+                    "period_b_avg_gpl": res_b.get("kpi", {}).get("avg_bittern_gpl", 0) if isinstance(res_b, dict) else 0,
+                }
             }
         }
 

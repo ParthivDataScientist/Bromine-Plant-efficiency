@@ -1,0 +1,78 @@
+version: "2.0"
+
+governance_rules:
+  actuation_policy: "READ_ONLY_DECISION_SUPPORT"
+  allow_dcs_direct_write: false
+  allow_plc_override: false
+  mandatory_engineer_review: true
+  disclaimer: >-
+    CAUTION: Advisory decision-support scenario only. Never automatically apply setpoints
+    to DCS or PLC controllers. Operational verification by a qualified chemical engineer
+    is mandatory before altering plant operating variables.
+
+stoichiometric_constants:
+  cl2_to_br2_molar_factor: 0.4437   # Theoretical kg Cl2 required per kg Br2
+  max_cl2_excess_ratio_single: 1.045 # S-3, S-4 maximum chlorine multiplier
+  max_cl2_excess_ratio_dual: 1.075   # S-5..S-10 maximum chlorine multiplier
+
+plant_envelopes:
+  single_circular:
+    plant_ids: ["S-3", "S-4"]
+    architecture: "Single circular packed stripping tower, 1-stage AB-1 absorption"
+    hydraulic_capacity_m3_h:
+      min: 320.0
+      max: 420.0
+    column_dp_mmwc:
+      normal_max: 110.0
+      hard_limit: 125.0
+    chlorine_flow_kg_h:
+      min: 100.0
+      max: 260.0
+    acid_flow_kg_h:
+      min: 250.0
+      max: 850.0
+    cooling_water_m3_h:
+      min: 900.0
+      max: 1600.0
+    blower_rpm:
+      min: 650.0
+      max: 850.0
+    reaction_ph:
+      min: 1.6
+      max: 2.85
+
+  dual_circular:
+    plant_ids: ["S-5", "S-6", "S-7", "S-8", "S-9", "S-10"]
+    architecture: "Dual circular packed stripping towers, 2-stage AB-1 + AB-2 absorption"
+    hydraulic_capacity_m3_h:
+      min: 440.0
+      max: 560.0
+    column_dp_mmwc:
+      normal_max: 135.0
+      hard_limit: 155.0
+    chlorine_flow_kg_h:
+      min: 140.0
+      max: 380.0
+    acid_flow_kg_h:
+      min: 350.0
+      max: 1100.0
+    cooling_water_m3_h:
+      min: 1100.0
+      max: 2200.0
+    blower_rpm:
+      min: 680.0
+      max: 920.0
+    reaction_ph:
+      min: 1.6
+      max: 2.85
+
+machinery_safety_limits:
+  vibration_rms_mm_s:
+    warning_threshold: 4.2
+    critical_trip_threshold: 5.5
+  manometer_suction_pressure_mmwc:
+    min: -350.0
+    max: 50.0
+  manometer_discharge_pressure_mmwc:
+    min: 0.0
+    max: 350.0

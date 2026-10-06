@@ -116,8 +116,8 @@ export default function ChartCard({
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
   }, [isFullscreen])
 
-  // If title/subtitle provided, render the integrated header
-  const hasStructuredHeader = Boolean(title || subtitle || icon || badge || headerRight)
+  // If title/header elements provided, render the integrated header
+  const hasStructuredHeader = Boolean(title || icon || badge || headerRight)
 
   return (
     <div
@@ -137,7 +137,6 @@ export default function ChartCard({
                   <span>{title}</span>
                 </h3>
               )}
-              {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">

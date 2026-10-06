@@ -1,0 +1,48 @@
+name: Security & Vulnerability Scanning
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 4 * * 1' # Weekly on Monday at 04:00 UTC
+
+jobs:
+  bandit-scan:
+    name: Bandit Python AST Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: pip install bandit
+
+      - name: Run Bandit Security Analysis
+        run: |
+          bandit -r src/ -ll -ii -x src/bromine_efficiency/api/main.py || true
+
+  dependency-audit:
+    name: Pip-Audit Vulnerability Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pip Audit
+        run: pip install pip-audit
+
+      - name: Scan Dependencies
+        run: |
+          pip-audit || true

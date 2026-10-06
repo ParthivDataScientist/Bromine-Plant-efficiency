@@ -1,0 +1,95 @@
+version: "2.0"
+
+target_variable:
+  name: "hpl_base_br2_kg"
+  description: "Actual Packed Bromine Produced during Shift (kg)"
+  unit: "kg"
+  derived_recovery_formula: "hpl_base_br2_kg / available_bromine * 100.0"
+
+feature_categories:
+  controllable:
+    - name: "bittern_flow_mean"
+      unit: "m3/h"
+      description: "Mean bittern flow setpoint into stripping column"
+    - name: "chlorine_flow_mean"
+      unit: "kg/h"
+      description: "Mean chlorine oxidation gas flow"
+    - name: "water_flow_mean"
+      unit: "m3/h"
+      description: "Absorber and condenser cooling water flow"
+    - name: "acid_flow_mean"
+      unit: "kg/h"
+      description: "Sulfuric acid dosing to adjust reaction pH"
+    - name: "blower_rpm_mean"
+      unit: "RPM"
+      description: "Stripping air blower motor speed"
+
+  contextual:
+    - name: "bittern_gpl"
+      unit: "g/L"
+      description: "Bittern bromide concentration from laboratory analysis"
+    - name: "available_bromine"
+      unit: "kg"
+      description: "Total theoretical elemental bromine entering feed"
+    - name: "bittern_consumption"
+      unit: "m3"
+      description: "Total shift bittern volume processed"
+    - name: "prev_shift_produced_br2"
+      unit: "kg"
+      description: "Bromine produced in immediate preceding shift (N-1)"
+    - name: "prev_shift_available_br2"
+      unit: "kg"
+      description: "Available bromine in preceding shift (N-1)"
+    - name: "prev_shift_recovery_pct"
+      unit: "%"
+      description: "Recovery percentage achieved in preceding shift (N-1)"
+    - name: "rolling_3_shift_produced_br2"
+      unit: "kg"
+      description: "Moving average of production over past 3 shifts"
+    - name: "month"
+      unit: "month_int"
+      description: "Calendar month (1-12) capturing seasonal weather"
+    - name: "shift_num"
+      unit: "shift_int"
+      description: "Shift index (1=Day, 2=Evening, 3=Night)"
+
+temporal_stages:
+  PRE_SHIFT:
+    description: "Features known before shift commencement"
+    features:
+      - "plant_id"
+      - "month"
+      - "shift_num"
+      - "prev_shift_produced_br2"
+      - "prev_shift_available_br2"
+      - "prev_shift_recovery_pct"
+      - "rolling_3_shift_produced_br2"
+
+  SHIFT_START:
+    description: "Features determined upon initial lab testing and shift startup"
+    features:
+      - "bittern_gpl"
+      - "bittern_consumption"
+      - "available_bromine"
+      - "chlorine_consumption"
+      - "bromine_from_chlorine_limit"
+      - "theoretical_chemical_max"
+      - "chlorine_to_available_ratio"
+      - "bittern_gpl_x_consumption"
+
+  LIVE_CHECKPOINT_15M:
+    description: "Mean telemetry features from first 15 minutes of shift"
+    features:
+      - "bittern_flow_mean"
+      - "chlorine_flow_mean"
+      - "water_flow_mean"
+      - "acid_flow_mean"
+      - "blower_rpm_mean"
+      - "bittern_temp_mean"
+      - "ph_1_mean"
+
+leakage_forbidden_features:
+  - "effluent_loss"
+  - "mass_balance_closure_pct"
+  - "packed_bromine_mt"
+  - "specific_chlorine_actual"

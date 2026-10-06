@@ -46,7 +46,7 @@ export default function KpiCards({ kpi }) {
     {
       title: 'Bittern Feed Processed',
       value: `${formatMT(kpi.bittern_consumption_kg)} MT`,
-      subtitle: `Avg Feed GPL: ${formatNum(kpi.avg_bittern_gpl, 3)} g/L`,
+      subtitle: `Avg Feed GPL: ${formatNum(kpi.avg_bittern_gpl, 3)} g/L bittern`,
       icon: 'fa-solid fa-droplet',
       color: 'text-indigo-400',
       badge: 'Bittern',
