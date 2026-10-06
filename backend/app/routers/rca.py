@@ -420,15 +420,103 @@ def get_rca_performance(
     shifts: Optional[str] = Query(None),
     cohort_filter: Optional[str] = Query("ALL"),
     regime: Optional[str] = Query("STEADY_STATE"),
-    gpl: Optional[str] = Query(None)
+    gpl: Optional[str] = Query(None),
+    view_mode: Optional[str] = Query("SHIFT")
 ):
-    """Returns time-series performance data points with multi-select cohort filtering."""
+    """Returns time-series performance data points with multi-select cohort filtering (Shift-wise or Day-wise)."""
     with engine.connect() as conn:
         records, plant_list, shift_list, d_from, d_to = query_dataset(conn, date_from, date_to, plants, shifts, regime=regime, gpl=gpl)
         cohorts = classify_cohorts(records)
 
         allowed_cohorts = set([c.strip().upper() for c in (cohort_filter or "ALL").split(",") if c.strip()])
 
+        # Day-wise aggregation mode
+        if view_mode and view_mode.upper() == "DAY":
+            daily_groups = defaultdict(lambda: {
+                "date": None,
+                "plant_id": None,
+                "produced_mt": 0.0,
+                "available_mt": 0.0,
+                "loss_mt": 0.0,
+                "shifts": [],
+                "ids": [],
+                "raw_records": []
+            })
+            for r in records:
+                key = (str(r["date"]), str(r["plant_id"]))
+                g = daily_groups[key]
+                g["date"] = str(r["date"])
+                g["plant_id"] = str(r["plant_id"])
+                g["produced_mt"] += float(r.get("bromine_produced_mt") or 0.0)
+                g["available_mt"] += float(r.get("available_bromine_mt") or 0.0)
+                g["loss_mt"] += float(r.get("loss_mt") or 0.0)
+                g["shifts"].append(r["shift"])
+                g["ids"].append(r["id"])
+                g["raw_records"].append(r)
+
+            day_points = []
+            for key, g in sorted(daily_groups.items(), key=lambda x: (x[0][0], x[0][1])):
+                tot_prod = round(g["produced_mt"], 2)
+                tot_avail = round(g["available_mt"], 2)
+                tot_loss = round(g["loss_mt"], 2)
+                day_rec = round((tot_prod / tot_avail * 100.0), 2) if tot_avail > 0 else 0.0
+
+                if day_rec <= cohorts["p_worst"]:
+                    day_cls = "WORST"
+                elif day_rec >= cohorts["p_best"]:
+                    day_cls = "BEST"
+                elif cohorts["p_base_low"] <= day_rec <= cohorts["p_base_high"]:
+                    day_cls = "BASELINE"
+                else:
+                    day_cls = "NORMAL"
+
+                if "ALL" not in allowed_cohorts and len(allowed_cohorts) > 0:
+                    if day_cls not in allowed_cohorts:
+                        continue
+
+                sorted_day_shifts = sorted(g["raw_records"], key=lambda x: float(x.get("recovery_pct") or 0.0))
+                worst_shift = sorted_day_shifts[0] if sorted_day_shifts else None
+
+                day_points.append({
+                    "id": f"day_{g['plant_id']}_{g['date']}",
+                    "date": g["date"],
+                    "plant_id": g["plant_id"],
+                    "shift": f"Daily ({len(g['shifts'])} Shifts: {', '.join([s.replace('Shift ', 'S') for s in g['shifts']])})",
+                    "shift_count": len(g["shifts"]),
+                    "recovery_pct": day_rec,
+                    "produced_mt": tot_prod,
+                    "available_mt": tot_avail,
+                    "loss_mt": tot_loss,
+                    "classification": day_cls,
+                    "worst_shift": {
+                        "id": worst_shift["id"],
+                        "date": str(worst_shift["date"]),
+                        "plant_id": worst_shift["plant_id"],
+                        "shift": worst_shift["shift"],
+                        "recovery_pct": worst_shift["recovery_pct"],
+                        "classification": worst_shift.get("classification", "NORMAL"),
+                        "produced_mt": worst_shift["bromine_produced_mt"],
+                        "available_mt": worst_shift["available_bromine_mt"],
+                        "loss_mt": worst_shift["loss_mt"]
+                    } if worst_shift else None
+                })
+
+            return {
+                "points": day_points,
+                "view_mode": "DAY",
+                "thresholds": {
+                    "worst_threshold": cohorts["p_worst"],
+                    "baseline_mean": round(float(np.mean([r["recovery_pct"] for r in cohorts["baseline_cohort"]])), 2) if cohorts["baseline_cohort"] else 0.0,
+                    "best_mean": round(float(np.mean([r["recovery_pct"] for r in cohorts["best_cohort"]])), 2) if cohorts["best_cohort"] else 0.0,
+                },
+                "meta": {
+                    "total_points": len(day_points),
+                    "date_from": d_from,
+                    "date_to": d_to
+                }
+            }
+
+        # Shift-wise mode (Default)
         time_points = []
         for r in records:
             cls = r.get("classification", "NORMAL")
@@ -451,6 +539,7 @@ def get_rca_performance(
 
         return {
             "points": time_points,
+            "view_mode": "SHIFT",
             "thresholds": {
                 "worst_threshold": cohorts["p_worst"],
                 "baseline_mean": round(float(np.mean([r["recovery_pct"] for r in cohorts["baseline_cohort"]])), 2) if cohorts["baseline_cohort"] else 0.0,

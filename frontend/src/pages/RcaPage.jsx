@@ -235,6 +235,7 @@ export default function RcaPage() {
   const [aiTab, setAiTab] = useState('diagnosis') // 'diagnosis', 'kinetics', 'actions'
   const [copiedReport, setCopiedReport] = useState(false)
   const [isDeepRcaExpanded, setIsDeepRcaExpanded] = useState(false)
+  const [perfViewMode, setPerfViewMode] = useState('SHIFT') // 'SHIFT' | 'DAY'
 
   const getCohortFilterParam = (cohorts) => {
     if (!cohorts || cohorts.length === 0 || cohorts.length === 3) return 'ALL'
@@ -259,7 +260,7 @@ export default function RcaPage() {
       })
   }
 
-  const fetchOverviewAndEvents = (customRegime = selectedRegime) => {
+  const fetchOverviewAndEvents = (customRegime = selectedRegime, customViewMode = perfViewMode) => {
     setLoading(true)
     setError(null)
     const query = new URLSearchParams(filters).toString()
@@ -267,7 +268,7 @@ export default function RcaPage() {
 
     Promise.all([
       fetch(`/api/rca/overview?${query}&regime=${customRegime}`).then(res => res.json()),
-      fetch(`/api/rca/performance?${query}&cohort_filter=${cohortParam}&regime=${customRegime}`).then(res => res.json()),
+      fetch(`/api/rca/performance?${query}&cohort_filter=${cohortParam}&regime=${customRegime}&view_mode=${customViewMode}`).then(res => res.json()),
       fetch(`/api/rca/events?${query}&cohort=${selectedTableCohort}&regime=${customRegime}`).then(res => res.json())
     ])
       .then(([overview, perf, events]) => {
@@ -300,15 +301,20 @@ export default function RcaPage() {
     fetchCohortDistribution(filters, customRegime, cohortParamCategory)
   }
 
-  const fetchPerformanceOnly = (cohorts) => {
+  const fetchPerformanceOnly = (cohorts = selectedCohorts, viewMode = perfViewMode) => {
     const query = new URLSearchParams(filters).toString()
     const cohortParam = getCohortFilterParam(cohorts)
-    fetch(`/api/rca/performance?${query}&cohort_filter=${cohortParam}&regime=${selectedRegime}`)
+    fetch(`/api/rca/performance?${query}&cohort_filter=${cohortParam}&regime=${selectedRegime}&view_mode=${viewMode}`)
       .then(res => res.json())
       .then(d => {
         setPerfData(d)
       })
       .catch(err => console.error('Performance fetch error:', err))
+  }
+
+  const handlePerfViewModeChange = (mode) => {
+    setPerfViewMode(mode)
+    fetchPerformanceOnly(selectedCohorts, mode)
   }
 
   const fetchEventsOnly = (cohort = selectedTableCohort) => {
@@ -343,7 +349,7 @@ export default function RcaPage() {
       nextCohorts = [...selectedCohorts, cohort]
     }
     setSelectedCohorts(nextCohorts)
-    fetchPerformanceOnly(nextCohorts)
+    fetchPerformanceOnly(nextCohorts, perfViewMode)
   }
 
   // Global Cohort selection (updates both performance chart and events table)
@@ -591,11 +597,67 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
   }
 
   const { thresholds, cohort_summary } = overviewData
-  const points = perfData?.points || []
+  const rawPoints = perfData?.points || []
+  const isDayMode = perfViewMode === 'DAY'
+
+  // If in Day mode but points are still shift-level, aggregate client-side as seamless fallback
+  let points = rawPoints
+  if (isDayMode && rawPoints.length > 0 && rawPoints.some(p => p.shift && p.shift.startsWith('Shift'))) {
+    const dayMap = new Map()
+    rawPoints.forEach(p => {
+      const k = `${p.date}___${p.plant_id || ''}`
+      if (!dayMap.has(k)) {
+        dayMap.set(k, {
+          id: `day_${p.plant_id}_${p.date}`,
+          date: p.date,
+          plant_id: p.plant_id,
+          shifts: [],
+          produced_mt: 0,
+          available_mt: 0,
+          loss_mt: 0,
+          raw_shifts: []
+        })
+      }
+      const g = dayMap.get(k)
+      g.shifts.push(p.shift)
+      g.produced_mt += Number(p.produced_mt || 0)
+      g.available_mt += Number(p.available_mt || 0)
+      g.loss_mt += Number(p.loss_mt || 0)
+      g.raw_shifts.push(p)
+    })
+
+    points = Array.from(dayMap.values()).map(g => {
+      const dayRec = g.available_mt > 0 ? Number(((g.produced_mt / g.available_mt) * 100).toFixed(2)) : 0
+      let cls = 'NORMAL'
+      if (dayRec <= thresholds.worst_threshold_pct) cls = 'WORST'
+      else if (dayRec >= thresholds.best_threshold_pct) cls = 'BEST'
+      else if (thresholds.baseline_lower_pct <= dayRec && dayRec <= thresholds.baseline_upper_pct) cls = 'BASELINE'
+
+      const sortedRaw = [...g.raw_shifts].sort((a, b) => a.recovery_pct - b.recovery_pct)
+      return {
+        id: g.id,
+        date: g.date,
+        plant_id: g.plant_id,
+        shift: `Daily (${g.shifts.length} Shifts: ${g.shifts.map(s => s.replace('Shift ', 'S')).join(', ')})`,
+        shift_count: g.shifts.length,
+        recovery_pct: dayRec,
+        produced_mt: Number(g.produced_mt.toFixed(2)),
+        available_mt: Number(g.available_mt.toFixed(2)),
+        loss_mt: Number(g.loss_mt.toFixed(2)),
+        classification: cls,
+        worst_shift: sortedRaw[0] || null
+      }
+    })
+  }
 
   // Sort points chronologically for line visualization
-  const sortedPoints = [...points].sort((a, b) => (a.date + a.shift).localeCompare(b.date + b.shift))
-  const perfLabels = sortedPoints.map(p => `${p.date.slice(5)} ${p.shift.replace('Shift ', 'S')}`)
+  const sortedPoints = [...points].sort((a, b) => (a.date + (a.shift || '')).localeCompare(b.date + (b.shift || '')))
+  const perfLabels = sortedPoints.map(p => {
+    if (isDayMode) {
+      return `${p.date.slice(5)}`
+    }
+    return `${p.date.slice(5)} ${p.shift.replace('Shift ', 'S')}`
+  })
   
   const getPointColor = (cls, isSelected) => {
     if (isSelected) return '#38bdf8'
@@ -610,26 +672,26 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
     datasets: [
       {
         type: 'line',
-        label: 'Recovery Efficiency %',
+        label: isDayMode ? 'Daily Recovery Efficiency %' : 'Recovery Efficiency %',
         data: sortedPoints.map(p => p.recovery_pct),
         borderColor: 'rgba(148, 163, 184, 0.4)',
         borderWidth: 1.5,
         fill: false,
         tension: 0.2,
         pointBackgroundColor: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift
+          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
           return getPointColor(p.classification, isSel)
         }),
         pointBorderColor: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift
+          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
           return isSel ? '#ffffff' : 'transparent'
         }),
         pointBorderWidth: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift
+          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
           return isSel ? 3 : 1
         }),
         pointRadius: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift
+          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
           return isSel ? 7 : (p.classification === 'WORST' ? 4.5 : (p.classification === 'BEST' ? 4.5 : 3))
         }),
         datalabels: {
@@ -674,18 +736,19 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         const idx = elements[0].index
         const clickedPt = sortedPoints[idx]
         if (clickedPt) {
+          const target = (isDayMode && clickedPt.worst_shift) ? clickedPt.worst_shift : clickedPt
           handleSelectEvent({
-            id: clickedPt.id,
-            plant_id: clickedPt.plant_id,
-            date: clickedPt.date,
-            shift: clickedPt.shift,
-            recovery_pct: clickedPt.recovery_pct,
+            id: target.id,
+            plant_id: target.plant_id,
+            date: target.date,
+            shift: target.shift,
+            recovery_pct: target.recovery_pct,
             baseline_recovery_pct: overviewData?.cohort_summary?.baseline_avg_recovery || 0,
-            deviation_pct: Number((clickedPt.recovery_pct - overviewData?.cohort_summary?.baseline_avg_recovery || 0).toFixed(2)),
-            available_bromine_mt: clickedPt.available_mt,
-            bromine_produced_mt: clickedPt.produced_mt,
-            production_loss_mt: clickedPt.loss_mt,
-            classification: clickedPt.classification
+            deviation_pct: Number((target.recovery_pct - (overviewData?.cohort_summary?.baseline_avg_recovery || 0)).toFixed(2)),
+            available_bromine_mt: target.available_mt,
+            bromine_produced_mt: target.produced_mt,
+            production_loss_mt: target.loss_mt,
+            classification: target.classification
           })
         }
       }
@@ -704,11 +767,22 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
           title: (items) => {
             const idx = items[0].dataIndex
             const pt = sortedPoints[idx]
+            if (isDayMode) {
+              return `Plant ${pt.plant_id} • ${pt.date} (Daily Summary)`
+            }
             return `Plant ${pt.plant_id} • ${pt.date} (${pt.shift})`
           },
           label: (ctx) => {
             if (ctx.datasetIndex === 0) {
               const pt = sortedPoints[ctx.dataIndex]
+              if (isDayMode) {
+                return [
+                  ` Daily Recovery: ${Number(ctx.raw).toFixed(2)}% [${pt.classification}]`,
+                  ` Total Produced: ${Number(pt.produced_mt).toFixed(2)} MT | Available: ${Number(pt.available_mt).toFixed(2)} MT`,
+                  ` Total Yield Loss: ${Number(pt.loss_mt).toFixed(2)} MT (${pt.shift_count || 3} Shifts)`,
+                  pt.worst_shift ? ` Worst Shift in Day: ${pt.worst_shift.shift} (${pt.worst_shift.recovery_pct}%) [Click to Drilldown]` : ''
+                ].filter(Boolean)
+              }
               return [
                 ` Recovery: ${Number(ctx.raw).toFixed(2)}% [${pt.classification}]`,
                 ` Produced: ${Number(pt.produced_mt).toFixed(2)} MT | Available: ${Number(pt.available_mt).toFixed(2)} MT`,
@@ -730,7 +804,7 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         max: 120,
         ticks: { color: '#94a3b8', callback: (v) => v + '%' },
         grid: { color: 'rgba(255,255,255,0.06)' },
-        title: { display: true, text: 'Bromine Recovery %', color: '#94a3b8', font: { size: 11, weight: '600' } }
+        title: { display: true, text: isDayMode ? 'Daily Bromine Recovery %' : 'Bromine Recovery %', color: '#94a3b8', font: { size: 11, weight: '600' } }
       }
     }
   }
@@ -1558,11 +1632,41 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
 
       {/* 4. Historical Performance Graph */}
       <ChartCard
-        title="Historical Performance Trend & Cohort Comparison"
+        title={`Historical Performance Trend & Cohort Comparison (${perfViewMode === 'DAY' ? 'Day-wise' : 'Shift-wise'})`}
         icon="fa-solid fa-chart-line text-cyan-400"
         className="glass-card p-5 border-white/10"
         headerRight={
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            {/* Shift vs Day Resolution Toggle */}
+            <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-white/10 text-xs shadow-inner">
+              <button
+                type="button"
+                onClick={() => handlePerfViewModeChange('SHIFT')}
+                className={`px-3 py-1 rounded-md font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  perfViewMode === 'SHIFT'
+                    ? 'bg-cyan-500 text-slate-950 shadow-md font-black'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                }`}
+                title="View individual 8-hour shift recovery points"
+              >
+                <i className="fa-solid fa-clock text-[10px]"></i>
+                <span>Shift-wise</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePerfViewModeChange('DAY')}
+                className={`px-3 py-1 rounded-md font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  perfViewMode === 'DAY'
+                    ? 'bg-cyan-500 text-slate-950 shadow-md font-black'
+                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                }`}
+                title="View combined 24-hour daily recovery points"
+              >
+                <i className="fa-solid fa-calendar-day text-[10px]"></i>
+                <span>Day-wise</span>
+              </button>
+            </div>
+
             <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-white/5">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
               <span>Worst ({isWorstActive ? 'Active' : 'Hidden'})</span>
