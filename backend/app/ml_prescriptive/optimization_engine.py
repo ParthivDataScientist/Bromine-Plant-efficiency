@@ -45,6 +45,18 @@ def get_trained_prescriptive_model():
     if _CACHED_MODEL is not None:
         return _CACHED_MODEL
         
+    # 1. Prefer canonical approved model artifact
+    approved_path = os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "..", "models", "approved", "random_forest_v2.0.joblib")
+    )
+    if os.path.exists(approved_path):
+        try:
+            _CACHED_MODEL = joblib.load(approved_path)
+            return _CACHED_MODEL
+        except Exception:
+            pass
+
+    # 2. Check local fallback cache
     cache_path = os.path.join(os.path.dirname(__file__), "cached_prescriptive_rf.joblib")
     if os.path.exists(cache_path):
         try:

@@ -9,7 +9,6 @@ import DiagnosticsPage from './pages/DiagnosticsPage'
 import RcaPage from './pages/RcaPage'
 import ShiftRecoveryPage from './pages/ShiftRecoveryPage'
 import MlOperationsPage from './pages/MlOperationsPage'
-import MlPerformancePage from './pages/MlPerformancePage'
 export default function App() {
   return (
     <FilterProvider>
@@ -21,7 +20,6 @@ export default function App() {
             <Route path="/shift-patterns" element={<ShiftRecoveryPage />} />
             <Route path="/rca"            element={<RcaPage />} />
             <Route path="/ml"             element={<MlOperationsPage />} />
-            <Route path="/ml/performance" element={<MlPerformancePage />} />
             <Route path="/graphs"         element={<GraphsPage />} />
             <Route path="/diagnostics"    element={<DiagnosticsPage />} />
           </Routes>

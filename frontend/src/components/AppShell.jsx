@@ -12,7 +12,6 @@ const NAV_ITEMS = [
   { path: '/shift-patterns',  label: 'Shift Transitions',    icon: 'fa-arrows-split-up-and-left' },
   { path: '/rca',             label: 'Root Cause Analysis',  icon: 'fa-magnifying-glass-chart' },
   { path: '/ml',              label: 'AI & ML Optimizer',    icon: 'fa-wand-magic-sparkles' },
-  { path: '/ml/performance',  label: 'Model Performance',    icon: 'fa-chart-pie' },
   { path: '/diagnostics',     label: 'AI Diagnostics',       icon: 'fa-stethoscope' },
 ]
 
@@ -120,7 +119,6 @@ function GlobalFilterBar() {
   const isShift = path === '/shift-patterns'
   const isRca = path === '/rca'
   const isMl = path === '/ml'
-  const isMlPerf = path === '/ml/performance'
   const isDiag = path === '/diagnostics'
   const isDashboard = path === '/'
 
@@ -561,9 +559,9 @@ function GlobalFilterBar() {
           )}
 
           {/* =========================================================
-              PAGE 5: AI & ML OPTIMIZER (/ml) & PERFORMANCE (/ml/performance)
+              PAGE 5: AI & ML OPTIMIZER (/ml)
               ========================================================= */}
-          {(isMl || isMlPerf) && (
+          {isMl && (
             <>
               {/* Plant Select */}
               <div className="flex items-center gap-1.5 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-800 shadow-inner">
@@ -580,45 +578,20 @@ function GlobalFilterBar() {
                 </select>
               </div>
 
-              {/* Shift or Split */}
-              {isMl && (
-                <div className="flex items-center gap-1.5 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-800 shadow-inner">
-                  <i className="fa-solid fa-clock text-slate-400 text-[11px]"></i>
-                  <span className="text-slate-400 font-medium text-[11px]">Shift:</span>
-                  <select
-                    value={pf.ml_shift || 'Shift 1'}
-                    onChange={e => setField('ml_shift', e.target.value)}
-                    className="bg-transparent text-slate-100 font-semibold focus:outline-none cursor-pointer text-xs"
-                  >
-                    {ALL_SHIFTS.map(s => (
-                      <option key={s} value={s} className="bg-slate-900 text-slate-200">{s}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {isMlPerf && (
-                <div className="flex items-center bg-slate-900/90 p-0.5 rounded-lg border border-slate-800 shadow-inner">
-                  {[
-                    { v: 'ALL', l: 'All Splits' },
-                    { v: 'TRAIN', l: 'Train Set' },
-                    { v: 'TEST', l: 'Test (Unseen)' }
-                  ].map(({ v, l }) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => setField('ml_split', v)}
-                      className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all ${
-                        (pf.ml_split || 'ALL') === v
-                          ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                          : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                      }`}
-                    >
-                      {l}
-                    </button>
+              {/* Shift */}
+              <div className="flex items-center gap-1.5 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-800 shadow-inner">
+                <i className="fa-solid fa-clock text-slate-400 text-[11px]"></i>
+                <span className="text-slate-400 font-medium text-[11px]">Shift:</span>
+                <select
+                  value={pf.ml_shift || 'Shift 1'}
+                  onChange={e => setField('ml_shift', e.target.value)}
+                  className="bg-transparent text-slate-100 font-semibold focus:outline-none cursor-pointer text-xs"
+                >
+                  {ALL_SHIFTS.map(s => (
+                    <option key={s} value={s} className="bg-slate-900 text-slate-200">{s}</option>
                   ))}
-                </div>
-              )}
+                </select>
+              </div>
             </>
           )}
 
@@ -839,8 +812,7 @@ function GlobalFilterBar() {
                isShift ? 'Shift Transitions' :
                isRca ? 'Root Cause Analysis' :
                isDiag ? 'Fleet Diagnostics' :
-               isMl ? 'ML Optimizer' :
-               isMlPerf ? 'Model Performance' : 'Universal Filter'}
+               isMl ? 'ML Optimizer' : 'Universal Filter'}
             </span>
           </div>
 

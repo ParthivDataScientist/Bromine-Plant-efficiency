@@ -64,8 +64,16 @@ Bromine-Plant-efficiency/
 │   ├── monitoring/            # Data/model drift detection & audit logger
 │   ├── api/                   # Clean REST API endpoints & application factory
 │   └── utils/                 # Config loader, structured logger, exceptions
-├── backend/app/               # Backward-compatible API routers & database hooks
-├── frontend/                  # Modern React 18 + Vite + TailwindCSS dashboard
+├── backend/app/               # Modular FastAPI backend
+│   ├── routers/               # Clean API route handlers (RCA, diagnostics, ML, timeline, etc.)
+│   ├── services/              # Domain service layer
+│   │   ├── rca/               # Modular RCA services (data, cohorts, diagnostics, Gemini AI)
+│   │   └── diagnostics/       # Incident builders, golden benchmarks, domain scoring
+│   ├── ml_prescriptive/       # Prescriptive optimization & Random Forest inference
+│   └── database.py            # Centralized SQLAlchemy engine & connection pool
+├── frontend/                  # Modern React 18 + Vite dashboard
+│   ├── src/pages/             # Page components
+│   └── src/pages/rca/         # Modular RCA subcomponents (KPIs, trend, benchmarks, deep RCA, modals)
 ├── data/                      # Structured data lifecycle directories
 │   ├── raw/                   # Immutable raw DCS files (read-only, never altered)
 │   ├── interim/               # Intermediate parsed/cleaned data

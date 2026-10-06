@@ -1,193 +1,28 @@
 import React, { useState, useEffect } from 'react'
 import Telemetry5MinModal from '../components/Telemetry5MinModal'
-import { Chart, Line, Bar, Scatter } from 'react-chartjs-2'
-import ChartCard from '../components/ChartCard'
 import { useFilters } from '../context/FilterContext'
 
-// Helper to format AI response text beautifully without raw markdown asterisks
-function FormattedAiContent({ content }) {
-  if (!content) return null
+import {
+  PARAM_CATEGORIES,
+  BATCH_COLORS,
+  FLOW_SUBGROUPS,
+} from './rca/constants'
 
-  // Split into paragraphs or numbered sections
-  const lines = content.split('\n').map(l => l.trim()).filter(Boolean)
-
-  return (
-    <div className="space-y-4 text-sm leading-relaxed text-slate-200">
-      {lines.map((line, idx) => {
-        // Clean line from leading asterisks/bullets
-        let clean = line.replace(/^[\*\#\-\•\★]+\s*/, '')
-        
-        // Detect Stage headers like "1. Reaction (Cl2 + 2Br- -> 2Cl- + Br2):"
-        const stageMatch = clean.match(/^(\d+[\.\)]\s*)?\*\*(.*?)\*\*:?\s*(.*)$/)
-        if (stageMatch) {
-          const title = stageMatch[2].replace(/\*/g, '')
-          const body = stageMatch[3]
-
-          let badgeColor = 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
-          let icon = 'fa-flask'
-          if (title.toLowerCase().includes('reaction')) {
-            badgeColor = 'bg-sky-500/20 text-sky-300 border-sky-500/40'
-            icon = 'fa-atom'
-          } else if (title.toLowerCase().includes('stripping')) {
-            badgeColor = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-            icon = 'fa-wind'
-          } else if (title.toLowerCase().includes('absorption')) {
-            badgeColor = 'bg-purple-500/20 text-purple-300 border-purple-500/40'
-            icon = 'fa-filter-circle-dollar'
-          }
-
-          return (
-            <div key={idx} className="p-4 rounded-xl bg-slate-900/90 border border-white/10 space-y-2 shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className={`text-xs font-bold px-2.5 py-1 rounded-md border flex items-center gap-1.5 ${badgeColor}`}>
-                  <i className={`fa-solid ${icon}`}></i>
-                  {title}
-                </span>
-              </div>
-              {body && (
-                <p className="text-sm text-slate-300 leading-relaxed pt-1">
-                  {renderFormattedInline(body)}
-                </p>
-              )}
-            </div>
-          )
-        }
-
-        // Standard paragraph with inline formatting
-        return (
-          <p key={idx} className="text-sm text-slate-300 leading-relaxed">
-            {renderFormattedInline(clean)}
-          </p>
-        )
-      })}
-    </div>
-  )
-}
-
-function renderFormattedInline(text) {
-  if (!text) return ''
-  // Replace **bold** with strong elements
-  const parts = text.split(/(\*\*.*?\*\*)/g)
-  return parts.map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return (
-        <strong key={i} className="font-bold text-white tracking-tight">
-          {part.slice(2, -2).replace(/\*/g, '')}
-        </strong>
-      )
-    }
-    return part.replace(/\*/g, '')
-  })
-}
-
-  const PARAM_CATEGORIES = [
-    {
-      id: 'Flows & Consumptions',
-      name: 'Flows & Consumptions',
-      icon: 'fa-scale-balanced',
-      metrics: [
-        { id: 'chlorine_consumption_mt', name: 'Chlorine Cons. (MT)', unit: 'MT' },
-        { id: 'acid_consumption_mt', name: 'Acid Cons. (MT)', unit: 'MT' },
-        { id: 'so2_consumption_mt', name: 'SO₂ Cons. (MT)', unit: 'MT' },
-        { id: 'sulphur_consumption_mt', name: 'Sulphur Cons. (MT)', unit: 'MT' },
-        { id: 'bittern_consumption_mt', name: 'Bittern Feed (MT)', unit: 'MT' },
-        { id: 'process_water_consumption', name: 'Process Water (m³)', unit: 'm³' },
-        { id: 'so2_water_consumption', name: 'SO₂ Water (m³)', unit: 'm³' },
-        { id: 'chlorine_flow', name: 'Chlorine Flow (kg/hr)', unit: 'kg/hr' },
-        { id: 'bittern_flow', name: 'Bittern Flow (m³/hr)', unit: 'm³/hr' },
-        { id: 'water_flow', name: 'Water Flow (m³/hr)', unit: 'm³/hr' },
-        { id: 'acid_flow', name: 'Acid Flow (L/hr)', unit: 'L/hr' },
-        { id: 'so2_flow', name: 'SO₂ Flow (kg/hr)', unit: 'kg/hr' }
-      ]
-    },
-    {
-      id: 'Pressures & Columns',
-      name: 'Pressures & Columns',
-      icon: 'fa-gauge-high',
-      metrics: [
-        { id: 'bittern_pres', name: 'Bittern Pres. (kg/cm²)', unit: 'kg/cm²' },
-        { id: 'chlorine_pres', name: 'Chlorine Pres. (kg/cm²)', unit: 'kg/cm²' },
-        { id: 'water_pres', name: 'Water Pres. (kg/cm²)', unit: 'kg/cm²' },
-        { id: 'so2_pres', name: 'SO₂ Pres. (kg/cm²)', unit: 'kg/cm²' },
-        { id: 'air_pressure', name: 'Air Pressure (bar)', unit: 'bar' },
-        { id: 'ab1_top_pres', name: 'AB1 Top (mmWC)', unit: 'mmWC' },
-        { id: 'ab1_mid_pres', name: 'AB1 Mid (mmWC)', unit: 'mmWC' },
-        { id: 'ab1_botm_pres', name: 'AB1 Botm (mmWC)', unit: 'mmWC' },
-        { id: 'ab2_top_pres', name: 'AB2 Top (mmWC)', unit: 'mmWC' },
-        { id: 'ab2_mid_pres', name: 'AB2 Mid (mmWC)', unit: 'mmWC' },
-        { id: 'ab2_botm_pres', name: 'AB2 Botm (mmWC)', unit: 'mmWC' },
-        { id: 'suction_pres', name: 'Suction Pres. (mmWC)', unit: 'mmWC' },
-        { id: 'discharge_pres', name: 'Discharge Pres. (mmWC)', unit: 'mmWC' },
-        { id: 'ducting_pres', name: 'Ducting Pres. (mmWC)', unit: 'mmWC' }
-      ]
-    },
-    {
-      id: 'pH & Chemistry',
-      name: 'pH & Chemistry',
-      icon: 'fa-flask-vial',
-      metrics: [
-        { id: 'ph_1', name: 'pH 1 Reaction', unit: 'pH' },
-        { id: 'ph_2', name: 'pH 2 Discharge', unit: 'pH' },
-        { id: 'ph_3', name: 'pH 3 Neutralizer', unit: 'pH' },
-        { id: 'bittern_temp', name: 'Bittern Temp (°C)', unit: '°C' }
-      ]
-    },
-    {
-      id: 'Feed Quality',
-      name: 'Feed Quality & Yield',
-      icon: 'fa-wheat-awn',
-      metrics: [
-        { id: 'bittern_gpl', name: 'Bittern GPL (g/L)', unit: 'g/L' },
-        { id: 'available_bromine_mt', name: 'Available Br₂ (MT)', unit: 'MT' },
-        { id: 'bromine_produced_mt', name: 'Produced Br₂ (MT)', unit: 'MT' },
-        { id: 'loss_mt', name: 'Yield Loss (MT)', unit: 'MT' },
-        { id: 'effluent_loss_mt', name: 'Effluent Loss (MT)', unit: 'MT' },
-        { id: 'recovery_pct', name: 'Recovery %', unit: '%' }
-      ]
-    },
-    {
-      id: 'Mechanical & Electrical',
-      name: 'Mechanical & Electrical',
-      icon: 'fa-bolt',
-      metrics: [
-        { id: 'blower_rpm', name: 'Blower Speed (RPM)', unit: 'RPM' },
-        { id: 'blower_current', name: 'Blower Current (A)', unit: 'Amps' },
-        { id: 'pump_rpm', name: 'Pump Speed (RPM)', unit: 'RPM' },
-        { id: 'pump_current', name: 'Pump Current (A)', unit: 'Amps' },
-        { id: 'vibration', name: 'Vibration (mm/s)', unit: 'mm/s' }
-      ]
-    }
-  ]
-
-  const BATCH_COLORS = [
-  'rgba(244, 63, 94, 0.85)',   // Rose-500
-  'rgba(249, 115, 22, 0.85)',  // Orange-500
-  'rgba(251, 191, 36, 0.85)',  // Amber-400
-  'rgba(168, 85, 247, 0.85)',  // Purple-500
-  'rgba(236, 72, 153, 0.85)',  // Pink-500
-  'rgba(56, 189, 248, 0.85)',  // Sky-400
-  'rgba(52, 211, 153, 0.85)',  // Emerald-400
-  'rgba(232, 121, 249, 0.85)', // Fuchsia-400
-  'rgba(234, 179, 8, 0.85)',   // Yellow-500
-  'rgba(45, 212, 191, 0.85)',  // Teal-400
-  'rgba(129, 140, 248, 0.85)', // Indigo-400
-  'rgba(248, 113, 113, 0.85)'  // Red-400
-]
-
-const FLOW_SUBGROUPS = [
-    { id: 'ALL', name: 'All Parameters', count: 12, icon: 'fa-layer-group' },
-    { id: 'MASS', name: 'Mass Consumptions (MT)', count: 5, icon: 'fa-scale-balanced', ids: ['chlorine_consumption_mt', 'acid_consumption_mt', 'so2_consumption_mt', 'sulphur_consumption_mt', 'bittern_consumption_mt'] },
-    { id: 'WATER', name: 'Water & Liquids (m³)', count: 2, icon: 'fa-droplet', ids: ['process_water_consumption', 'so2_water_consumption'] },
-    { id: 'RATES', name: 'Flow Rates', count: 5, icon: 'fa-gauge-simple-high', ids: ['chlorine_flow', 'bittern_flow', 'water_flow', 'acid_flow', 'so2_flow'] }
-  ]
-
+import RcaCohortKpiCards from './rca/RcaCohortKpiCards'
+import RcaPerformanceTrendChart from './rca/RcaPerformanceTrendChart'
+import RcaEventsTable from './rca/RcaEventsTable'
+import RcaParameterBenchmarkSection from './rca/RcaParameterBenchmarkSection'
+import DeepRcaSection from './rca/DeepRcaSection'
+import GeminiAiSection from './rca/GeminiAiSection'
+import TraceabilityModal from './rca/TraceabilityModal'
+import GeminiApiKeyModal from './rca/GeminiApiKeyModal'
 
 export default function RcaPage() {
   const { filters, setFilters } = useFilters()
 
   // Multi-select Cohort Filters: Array of selected cohorts (e.g. ['WORST', 'BASELINE', 'BEST'])
   const [selectedCohorts, setSelectedCohorts] = useState(['WORST', 'BASELINE', 'BEST'])
-  const [selectedTableCohort, setSelectedTableCohort] = useState('ALL') // 'ALL' | 'WORST' | 'BASELINE' | 'BEST'
+  const [selectedTableCohort, setSelectedTableCohort] = useState('ALL')
   const [overviewData, setOverviewData] = useState(null)
   const [perfData, setPerfData] = useState(null)
   const [eventsData, setEventsData] = useState(null)
@@ -203,39 +38,31 @@ export default function RcaPage() {
   const [scatterLoading, setScatterLoading] = useState(false)
   const [traceLoading, setTraceLoading] = useState(false)
   const [error, setError] = useState(null)
-  const [scatterYearFilter, setScatterYearFilter] = useState('ALL') // 'ALL', '2025', '2026'
-  const [selectedParamCategory, setSelectedParamCategory] = useState('Flows & Consumptions')
-  const [benchmarkType, setBenchmarkType] = useState('baseline') // 'baseline' | 'best'
-  const [benchmarkOrientation, setBenchmarkOrientation] = useState('horizontal') // 'horizontal' | 'vertical'
-  const [flowSubGroup, setFlowSubGroup] = useState('ALL') // 'ALL' | 'MASS' | 'WATER' | 'RATES' | 'SPECIFIC'
+  const [scatterYearFilter, setScatterYearFilter] = useState('ALL')
 
-  // ── Gemini AI State ──
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiAnalysis, setAiAnalysis] = useState(null)
-  // Cohort Parameter Explorer States
+  // Section 2: Cohort Parameter Explorer States
   const [cohortParamCategory, setCohortParamCategory] = useState('Flows & Consumptions')
   const [cohortFlowSubGroup, setCohortFlowSubGroup] = useState('ALL')
-  const [selectedCohortFilter, setSelectedCohortFilter] = useState('ALL') // 'ALL', 'WORST', 'BASELINE', 'BEST'
-  const [cohortViewMode, setCohortViewMode] = useState('BENCHMARK') // 'BENCHMARK', 'DISTRIBUTION'
-  const [cohortOrientation] = useState('vertical')
+  const [selectedCohortFilter, setSelectedCohortFilter] = useState('ALL')
   const [selectedRegime, setSelectedRegime] = useState('STEADY_STATE')
   const [selectedGpl, setSelectedGpl] = useState('All')
-  const [cohortCompareMode, setCohortCompareMode] = useState('INDIVIDUAL_BATCHES') // 'INDIVIDUAL_BATCHES' or 'COHORT_AVERAGES'
-  const [selectedWorstBatchLimit, setSelectedWorstBatchLimit] = useState(9) // 5, 9, 15, ALL
-  const [batchFocusParam, setBatchFocusParam] = useState('ALL') // 'ALL' or specific metric id // 'STEADY_STATE', 'ALL_VALID', 'CARRYOVER', 'ALL_RECORDS'
+  const [cohortCompareMode, setCohortCompareMode] = useState('INDIVIDUAL_BATCHES')
+  const [selectedWorstBatchLimit, setSelectedWorstBatchLimit] = useState(9)
+  const [batchFocusParam, setBatchFocusParam] = useState('ALL')
   const [cohortDistributionData, setCohortDistributionData] = useState(null)
   const [cohortDistLoading, setCohortDistLoading] = useState(false)
-  const [aiAnalysisScope, setAiAnalysisScope] = useState('ALL_WORST')
-  const [aiActiveTab, setAiActiveTab] = useState('ALL') // 'ALL_WORST', 'WORST_VS_BEST', 'BEST_BENCHMARK', 'SINGLE_EVENT'
-  const [cohortBatchSearch, setCohortBatchSearch] = useState('')
 
+  // Gemini AI State
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiAnalysis, setAiAnalysis] = useState(null)
+  const [aiAnalysisScope, setAiAnalysisScope] = useState('ALL_WORST')
+  const [aiActiveTab, setAiActiveTab] = useState('ALL')
   const [aiError, setAiError] = useState(null)
   const [aiApiKey, setAiApiKey] = useState(() => localStorage.getItem('GEMINI_API_KEY') || '')
   const [showApiKeyModal, setShowApiKeyModal] = useState(false)
-  const [aiTab, setAiTab] = useState('diagnosis') // 'diagnosis', 'kinetics', 'actions'
   const [copiedReport, setCopiedReport] = useState(false)
   const [isDeepRcaExpanded, setIsDeepRcaExpanded] = useState(false)
-  const [perfViewMode, setPerfViewMode] = useState('SHIFT') // 'SHIFT' | 'DAY'
+  const [perfViewMode, setPerfViewMode] = useState('SHIFT')
 
   const getCohortFilterParam = (cohorts) => {
     if (!cohorts || cohorts.length === 0 || cohorts.length === 3) return 'ALL'
@@ -277,9 +104,10 @@ export default function RcaPage() {
         setPerfData(perf)
         setEventsData(events)
 
-        // Automatically select the first event if none selected
         if (events.events && events.events.length > 0) {
-          const currentExists = selectedEvent && events.events.some(e => e.plant_id === selectedEvent.plant_id && e.date === selectedEvent.date && e.shift === selectedEvent.shift)
+          const currentExists = selectedEvent && events.events.some(
+            e => e.plant_id === selectedEvent.plant_id && e.date === selectedEvent.date && e.shift === selectedEvent.shift
+          )
           if (!currentExists) {
             const first = events.events[0]
             setSelectedEvent(first)
@@ -297,8 +125,7 @@ export default function RcaPage() {
         setLoading(false)
       })
 
-    // Also fetch cohort distribution
-    fetchCohortDistribution(filters, customRegime, cohortParamCategory)
+    fetchCohortDistribution(filters, customRegime, cohortParamCategory, selectedGpl)
   }
 
   const fetchPerformanceOnly = (cohorts = selectedCohorts, viewMode = perfViewMode) => {
@@ -306,8 +133,8 @@ export default function RcaPage() {
     const cohortParam = getCohortFilterParam(cohorts)
     fetch(`/api/rca/performance?${query}&cohort_filter=${cohortParam}&regime=${selectedRegime}&view_mode=${viewMode}`)
       .then(res => res.json())
-      .then(d => {
-        setPerfData(d)
+      .then(perf => {
+        setPerfData(perf)
       })
       .catch(err => console.error('Performance fetch error:', err))
   }
@@ -324,7 +151,9 @@ export default function RcaPage() {
       .then(events => {
         setEventsData(events)
         if (events.events && events.events.length > 0) {
-          const currentExists = selectedEvent && events.events.some(e => e.plant_id === selectedEvent.plant_id && e.date === selectedEvent.date && e.shift === selectedEvent.shift)
+          const currentExists = selectedEvent && events.events.some(
+            e => e.plant_id === selectedEvent.plant_id && e.date === selectedEvent.date && e.shift === selectedEvent.shift
+          )
           if (!currentExists) {
             const first = events.events[0]
             setSelectedEvent(first)
@@ -340,58 +169,42 @@ export default function RcaPage() {
     fetchEventsOnly(cohort)
   }
 
-  // Multi-select toggle handler for performance chart
   const handleCohortToggle = (cohort) => {
-    let nextCohorts
+    let next
     if (selectedCohorts.includes(cohort)) {
-      nextCohorts = selectedCohorts.filter(c => c !== cohort)
+      if (selectedCohorts.length === 1) return
+      next = selectedCohorts.filter(c => c !== cohort)
     } else {
-      nextCohorts = [...selectedCohorts, cohort]
+      next = [...selectedCohorts, cohort]
     }
-    setSelectedCohorts(nextCohorts)
-    fetchPerformanceOnly(nextCohorts, perfViewMode)
-  }
-
-  // Global Cohort selection (updates both performance chart and events table)
-  const handleSelectCohortForPage = (cohort) => {
-    if (cohort === 'ALL') {
-      const all = ['WORST', 'BASELINE', 'BEST']
-      setSelectedCohorts(all)
-      setSelectedTableCohort('ALL')
-      fetchPerformanceOnly(all)
-      fetchEventsOnly('ALL')
-    } else {
-      setSelectedCohorts([cohort])
-      setSelectedTableCohort(cohort)
-      fetchPerformanceOnly([cohort])
-      fetchEventsOnly(cohort)
-    }
+    setSelectedCohorts(next)
+    fetchPerformanceOnly(next, perfViewMode)
   }
 
   const handleSelectAllCohorts = () => {
-    handleSelectCohortForPage('ALL')
+    const all = ['WORST', 'BASELINE', 'BEST']
+    setSelectedCohorts(all)
+    fetchPerformanceOnly(all, perfViewMode)
   }
 
   const fetchEventAnalysis = (plant_id, date, shift) => {
     setAnalysisLoading(true)
-    setAiAnalysis(null) // Reset AI card when switching event
-    setAiError(null)
     fetch(`/api/rca/event/${plant_id}/${date}/${encodeURIComponent(shift)}/analysis`)
       .then(res => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to load event analysis`)
+        if (!res.ok) throw new Error('Event analysis not found in database')
         return res.json()
       })
-      .then(d => {
-        setAnalysisData(d)
-        setAnalysisLoading(false)
-        if (d.parameter_ranking && d.parameter_ranking.length > 0) {
-          const topParam = d.parameter_ranking[0].id
+      .then(data => {
+        setAnalysisData(data)
+        if (data.parameter_ranking && data.parameter_ranking.length > 0) {
+          const topParam = data.parameter_ranking[0].id
           setSelectedParamId(topParam)
           fetchScatter(plant_id, date, shift, topParam)
         }
+        setAnalysisLoading(false)
       })
       .catch(err => {
-        console.error('Analysis error:', err)
+        console.error('Event Analysis Error:', err)
         setAnalysisLoading(false)
       })
   }
@@ -400,19 +213,18 @@ export default function RcaPage() {
     setScatterLoading(true)
     fetch(`/api/rca/event/${plant_id}/${date}/${encodeURIComponent(shift)}/scatter?parameter_id=${paramId}`)
       .then(res => res.json())
-      .then(d => {
-        setScatterData(d)
+      .then(data => {
+        setScatterData(data)
         setScatterLoading(false)
       })
       .catch(err => {
-        console.error('Scatter fetch error:', err)
+        console.error('Scatter Fetch Error:', err)
         setScatterLoading(false)
       })
   }
 
   const handleSelectEvent = (ev) => {
     setSelectedEvent(ev)
-    setIsDeepRcaExpanded(true)
     fetchEventAnalysis(ev.plant_id, ev.date, ev.shift)
   }
 
@@ -427,90 +239,61 @@ export default function RcaPage() {
     setTraceLoading(true)
     setShowTraceModal(true)
     const query = new URLSearchParams(filters).toString()
-    fetch(`/api/rca/records?${query}&cohort=${cohort}&limit=200`)
+    fetch(`/api/rca/records?${query}&cohort=${cohort}&limit=150&regime=${selectedRegime}&gpl=${selectedGpl}`)
       .then(res => res.json())
-      .then(d => {
-        setTraceabilityRecords(d)
+      .then(data => {
+        setTraceabilityRecords(data)
         setTraceLoading(false)
       })
       .catch(err => {
-        console.error('Traceability fetch error:', err)
+        console.error('Traceability Fetch Error:', err)
         setTraceLoading(false)
       })
   }
 
-  // ── Gemini AI Fleet & Cohort RCA Generator Handler ──
   const handleGenerateAI = (scope = 'ALL_WORST', customKey = null) => {
     setAiLoading(true)
     setAiError(null)
-    setAiAnalysisScope(scope)
 
-    try {
-      const keyToUse = customKey || aiApiKey || undefined
+    const keyToUse = customKey || aiApiKey || ''
+    const query = new URLSearchParams(filters).toString()
 
-      const queryParams = new URLSearchParams({
-        regime: selectedRegime || 'STEADY_STATE',
-        scope: scope,
-        date_from: filters?.date_from || '2025-04-01',
-        date_to: filters?.date_to || '2026-06-30'
-      })
-      if (selectedGpl && selectedGpl !== 'ALL') queryParams.append('gpl', selectedGpl)
-
-      const plantsVal = Array.isArray(filters?.plants) ? filters.plants.join(',') : (filters?.plants || '')
-      if (plantsVal) queryParams.append('plants', plantsVal)
-
-      const shiftsVal = Array.isArray(filters?.shifts) ? filters.shifts.join(',') : (filters?.shifts || '')
-      if (shiftsVal) queryParams.append('shifts', shiftsVal)
-
-      if (scope === 'SINGLE_EVENT' && selectedEvent) {
-        queryParams.append('plant_id', selectedEvent.plant_id)
-        queryParams.append('event_date', selectedEvent.date)
-        queryParams.append('shift', selectedEvent.shift)
-      }
-
-      fetch(`/api/rca/ai-cohort-analysis?${queryParams.toString()}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          api_key: keyToUse,
-          analysis_scope: scope,
-          plant_id: selectedEvent?.plant_id,
-          event_date: selectedEvent?.date,
-          shift: selectedEvent?.shift
-        })
-      })
-        .then(async res => {
-          const data = await res.json()
-          if (!res.ok) {
-            throw new Error(data.detail || 'Failed to generate Gemini AI analysis.')
-          }
-          return data
-        })
-        .then(data => {
-          setAiAnalysis(data)
-          setAiLoading(false)
-          // Smoothly scroll down to AI diagnostic card if triggered from top
-          setTimeout(() => {
-            const aiElem = document.getElementById('ai-rca-section')
-            if (aiElem) {
-              aiElem.scrollIntoView({ behavior: 'smooth' })
-            }
-          }, 100)
-        })
-        .catch(err => {
-          console.error('Gemini RCA Error:', err)
-          setAiError(err.message)
-          setAiLoading(false)
-        })
-    } catch (syncErr) {
-      console.error('Gemini RCA Sync Error:', syncErr)
-      setAiError(syncErr.message)
-      setAiLoading(false)
+    const payload = {
+      api_key: keyToUse,
+      analysis_scope: scope,
+      regime: selectedRegime,
+      cohort: 'WORST',
+      plant_id: selectedEvent?.plant_id,
+      event_date: selectedEvent?.date,
+      shift: selectedEvent?.shift
     }
-  }
 
-  const handleGenerateAiAnalysis = (customKey = null) => {
-    handleGenerateAI('SINGLE_EVENT', customKey)
+    const endpoint = scope === 'SINGLE_EVENT' && selectedEvent
+      ? `/api/rca/event/${selectedEvent.plant_id}/${selectedEvent.date}/${encodeURIComponent(selectedEvent.shift)}/ai-analysis?${query}`
+      : `/api/rca/ai-cohort-analysis?${query}&regime=${selectedRegime}&scope=${scope}`
+
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(res => {
+        if (!res.ok) {
+          return res.json().then(errData => {
+            throw new Error(errData.detail || errData.error || 'Failed to generate AI analysis')
+          })
+        }
+        return res.json()
+      })
+      .then(data => {
+        setAiAnalysis(data)
+        setAiLoading(false)
+      })
+      .catch(err => {
+        console.error('AI Analysis Error:', err)
+        setAiError(err.message)
+        setAiLoading(false)
+      })
   }
 
   const handleSaveApiKey = (key) => {
@@ -526,30 +309,20 @@ export default function RcaPage() {
     if (!aiAnalysis) return
     const text = `
 === GEMINI AI ROOT CAUSE ANALYSIS ===
-Plant: ${selectedEvent?.plant_id} | Date: ${selectedEvent?.date} | Shift: ${selectedEvent?.shift}
-Yield: ${selectedEvent?.recovery_pct}% (Deficit Loss: ${selectedEvent?.production_loss_mt} MT)
+Scope: ${aiAnalysisScope} | Regime: ${selectedRegime}
 Model: ${aiAnalysis.model_used || 'Gemini Flash'}
 
 HEADLINE:
 ${(aiAnalysis.headline || '').replace(/\*/g, '')}
 
 PRIMARY ROOT CAUSE:
-${(aiAnalysis.primary_root_cause || '').replace(/\*/g, '')}
+${(aiAnalysis.fundamental_root_cause || aiAnalysis.primary_root_cause || '').replace(/\*/g, '')}
 
 EXECUTIVE SUMMARY:
 ${(aiAnalysis.executive_summary || '').replace(/\*/g, '')}
 
-CHEMICAL & COLUMN DYNAMICS:
-${(aiAnalysis.chemical_process_dynamics || '').replace(/\*/g, '')}
-
 ACTIONABLE RECOMMENDATIONS:
 ${(aiAnalysis.actionable_recommendations || []).map((r, i) => `${i + 1}. ${r.replace(/\*/g, '')}`).join('\n')}
-
-OPERATOR FEEDBACK:
-- Shift Supervisor: ${(aiAnalysis.operator_feedback?.shift_supervisor || '—').replace(/\*/g, '')}
-- Field Operator: ${(aiAnalysis.operator_feedback?.field_operator || '—').replace(/\*/g, '')}
-
-Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
 `
     navigator.clipboard.writeText(text.trim())
     setCopiedReport(true)
@@ -588,7 +361,7 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
           </div>
           <button 
             onClick={fetchOverviewAndEvents} 
-            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold transition-all">
+            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer">
             <i className="fa-solid fa-rotate-right mr-2"></i>Retry
           </button>
         </div>
@@ -597,637 +370,8 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
   }
 
   const { thresholds, cohort_summary } = overviewData
-  const rawPoints = perfData?.points || []
-  const isDayMode = perfViewMode === 'DAY'
 
-  // If in Day mode but points are still shift-level, aggregate client-side as seamless fallback
-  let points = rawPoints
-  if (isDayMode && rawPoints.length > 0 && rawPoints.some(p => p.shift && p.shift.startsWith('Shift'))) {
-    const dayMap = new Map()
-    rawPoints.forEach(p => {
-      const k = `${p.date}___${p.plant_id || ''}`
-      if (!dayMap.has(k)) {
-        dayMap.set(k, {
-          id: `day_${p.plant_id}_${p.date}`,
-          date: p.date,
-          plant_id: p.plant_id,
-          shifts: [],
-          produced_mt: 0,
-          available_mt: 0,
-          loss_mt: 0,
-          raw_shifts: []
-        })
-      }
-      const g = dayMap.get(k)
-      g.shifts.push(p.shift)
-      g.produced_mt += Number(p.produced_mt || 0)
-      g.available_mt += Number(p.available_mt || 0)
-      g.loss_mt += Number(p.loss_mt || 0)
-      g.raw_shifts.push(p)
-    })
-
-    points = Array.from(dayMap.values()).map(g => {
-      const dayRec = g.available_mt > 0 ? Number(((g.produced_mt / g.available_mt) * 100).toFixed(2)) : 0
-      let cls = 'NORMAL'
-      if (dayRec <= thresholds.worst_threshold_pct) cls = 'WORST'
-      else if (dayRec >= thresholds.best_threshold_pct) cls = 'BEST'
-      else if (thresholds.baseline_lower_pct <= dayRec && dayRec <= thresholds.baseline_upper_pct) cls = 'BASELINE'
-
-      const sortedRaw = [...g.raw_shifts].sort((a, b) => a.recovery_pct - b.recovery_pct)
-      return {
-        id: g.id,
-        date: g.date,
-        plant_id: g.plant_id,
-        shift: `Daily (${g.shifts.length} Shifts: ${g.shifts.map(s => s.replace('Shift ', 'S')).join(', ')})`,
-        shift_count: g.shifts.length,
-        recovery_pct: dayRec,
-        produced_mt: Number(g.produced_mt.toFixed(2)),
-        available_mt: Number(g.available_mt.toFixed(2)),
-        loss_mt: Number(g.loss_mt.toFixed(2)),
-        classification: cls,
-        worst_shift: sortedRaw[0] || null
-      }
-    })
-  }
-
-  // Sort points chronologically for line visualization
-  const sortedPoints = [...points].sort((a, b) => (a.date + (a.shift || '')).localeCompare(b.date + (b.shift || '')))
-  const perfLabels = sortedPoints.map(p => {
-    if (isDayMode) {
-      return `${p.date.slice(5)}`
-    }
-    return `${p.date.slice(5)} ${p.shift.replace('Shift ', 'S')}`
-  })
-  
-  const getPointColor = (cls, isSelected) => {
-    if (isSelected) return '#38bdf8'
-    if (cls === 'WORST') return '#f43f5e'
-    if (cls === 'BASELINE') return '#06b6d4'
-    if (cls === 'BEST') return '#10b981'
-    return '#64748b'
-  }
-
-  const perfChartData = {
-    labels: perfLabels,
-    datasets: [
-      {
-        type: 'line',
-        label: isDayMode ? 'Daily Recovery Efficiency %' : 'Recovery Efficiency %',
-        data: sortedPoints.map(p => p.recovery_pct),
-        borderColor: 'rgba(148, 163, 184, 0.4)',
-        borderWidth: 1.5,
-        fill: false,
-        tension: 0.2,
-        pointBackgroundColor: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
-          return getPointColor(p.classification, isSel)
-        }),
-        pointBorderColor: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
-          return isSel ? '#ffffff' : 'transparent'
-        }),
-        pointBorderWidth: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
-          return isSel ? 3 : 1
-        }),
-        pointRadius: sortedPoints.map(p => {
-          const isSel = selectedEvent && p.date === selectedEvent.date && (isDayMode ? (p.plant_id === selectedEvent.plant_id || p.plant_id === 'All') : (p.plant_id === selectedEvent.plant_id && p.shift === selectedEvent.shift))
-          return isSel ? 7 : (p.classification === 'WORST' ? 4.5 : (p.classification === 'BEST' ? 4.5 : 3))
-        }),
-        datalabels: {
-          display: true,
-          align: 'top',
-          offset: 2,
-          color: '#cbd5e1',
-          font: { size: 9, weight: '700' },
-          formatter: (v) => `${Number(v).toFixed(0)}%`
-        }
-      },
-      {
-        type: 'line',
-        label: `Baseline Benchmark (${thresholds.baseline_lower_pct}% - ${thresholds.baseline_upper_pct}%)`,
-        data: sortedPoints.map(() => overviewData?.cohort_summary?.baseline_avg_recovery || 0),
-        borderColor: 'rgba(6, 182, 212, 0.6)',
-        borderDash: [6, 4],
-        borderWidth: 1.5,
-        pointRadius: 0,
-        fill: false,
-        datalabels: { display: false }
-      },
-      {
-        type: 'line',
-        label: `Worst Cutoff (≤ ${thresholds.worst_threshold_pct}%)`,
-        data: sortedPoints.map(() => thresholds.worst_threshold_pct),
-        borderColor: 'rgba(244, 63, 94, 0.6)',
-        borderDash: [4, 4],
-        borderWidth: 1.5,
-        pointRadius: 0,
-        fill: false,
-        datalabels: { display: false }
-      }
-    ]
-  }
-
-  const perfChartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    onClick: (evt, elements) => {
-      if (elements && elements.length > 0) {
-        const idx = elements[0].index
-        const clickedPt = sortedPoints[idx]
-        if (clickedPt) {
-          const target = (isDayMode && clickedPt.worst_shift) ? clickedPt.worst_shift : clickedPt
-          handleSelectEvent({
-            id: target.id,
-            plant_id: target.plant_id,
-            date: target.date,
-            shift: target.shift,
-            recovery_pct: target.recovery_pct,
-            baseline_recovery_pct: overviewData?.cohort_summary?.baseline_avg_recovery || 0,
-            deviation_pct: Number((target.recovery_pct - (overviewData?.cohort_summary?.baseline_avg_recovery || 0)).toFixed(2)),
-            available_bromine_mt: target.available_mt,
-            bromine_produced_mt: target.produced_mt,
-            production_loss_mt: target.loss_mt,
-            classification: target.classification
-          })
-        }
-      }
-    },
-    plugins: {
-      legend: {
-        position: 'top',
-        labels: { color: '#cbd5e1', font: { size: 11, weight: '600' } }
-      },
-      tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        borderWidth: 1,
-        padding: 12,
-        callbacks: {
-          title: (items) => {
-            const idx = items[0].dataIndex
-            const pt = sortedPoints[idx]
-            if (isDayMode) {
-              return `Plant ${pt.plant_id} • ${pt.date} (Daily Summary)`
-            }
-            return `Plant ${pt.plant_id} • ${pt.date} (${pt.shift})`
-          },
-          label: (ctx) => {
-            if (ctx.datasetIndex === 0) {
-              const pt = sortedPoints[ctx.dataIndex]
-              if (isDayMode) {
-                return [
-                  ` Daily Recovery: ${Number(ctx.raw).toFixed(2)}% [${pt.classification}]`,
-                  ` Total Produced: ${Number(pt.produced_mt).toFixed(2)} MT | Available: ${Number(pt.available_mt).toFixed(2)} MT`,
-                  ` Total Yield Loss: ${Number(pt.loss_mt).toFixed(2)} MT (${pt.shift_count || 3} Shifts)`,
-                  pt.worst_shift ? ` Worst Shift in Day: ${pt.worst_shift.shift} (${pt.worst_shift.recovery_pct}%) [Click to Drilldown]` : ''
-                ].filter(Boolean)
-              }
-              return [
-                ` Recovery: ${Number(ctx.raw).toFixed(2)}% [${pt.classification}]`,
-                ` Produced: ${Number(pt.produced_mt).toFixed(2)} MT | Available: ${Number(pt.available_mt).toFixed(2)} MT`,
-                ` Yield Loss: ${Number(pt.loss_mt).toFixed(2)} MT`
-              ]
-            }
-            return ` ${ctx.dataset.label}: ${Number(ctx.raw).toFixed(1)}%`
-          }
-        }
-      }
-    },
-    scales: {
-      x: {
-        ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 20 },
-        grid: { color: 'rgba(255,255,255,0.04)' }
-      },
-      y: {
-        min: 0,
-        max: 120,
-        ticks: { color: '#94a3b8', callback: (v) => v + '%' },
-        grid: { color: 'rgba(255,255,255,0.06)' },
-        title: { display: true, text: isDayMode ? 'Daily Bromine Recovery %' : 'Bromine Recovery %', color: '#94a3b8', font: { size: 11, weight: '600' } }
-      }
-    }
-  }
-
-  // ── Selected Parameter Scatter Plot Data (Filtered by Selected Year) ──
-  const rawScatterPoints = scatterData?.scatter_points || []
-  const filteredScatterPoints = rawScatterPoints.filter(p => {
-    if (scatterYearFilter === '2025') return p.date && p.date.startsWith('2025')
-    if (scatterYearFilter === '2026') return p.date && p.date.startsWith('2026')
-    return true
-  })
-
-  // Dynamic Pearson correlation on filtered points
-  const computeActiveCorrelation = (pts) => {
-    if (!pts || pts.length < 5) return scatterData?.correlation_r ?? 0.0
-    const x = pts.map(p => p.x)
-    const y = pts.map(p => p.y)
-    const mx = x.reduce((a, b) => a + b, 0) / x.length
-    const my = y.reduce((a, b) => a + b, 0) / y.length
-    let cov = 0, vx = 0, vy = 0
-    for (let i = 0; i < pts.length; i++) {
-      const dx = x[i] - mx
-      const dy = y[i] - my
-      cov += dx * dy
-      vx += dx * dx
-      vy += dy * dy
-    }
-    if (vx > 0 && vy > 0) {
-      return Number((cov / Math.sqrt(vx * vy)).toFixed(3))
-    }
-    return 0.0
-  }
-
-  // Helper to extract and format exact date range from points
-  const getScatterDateRangeInfo = (points) => {
-    if (!points || points.length === 0) return { label: 'No observations', full: '' }
-    const dates = points.map(p => p.date).filter(Boolean).sort()
-    if (dates.length === 0) return { label: 'No date data', full: '' }
-    const minD = dates[0]
-    const maxD = dates[dates.length - 1]
-
-    const parseMonthYear = (dStr) => {
-      if (!dStr) return ''
-      const parts = dStr.split('-')
-      if (parts.length >= 2) {
-        const year = parts[0]
-        const monthNum = parseInt(parts[1], 10)
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-        const mName = monthNames[monthNum - 1] || parts[1]
-        return `${mName} ${year}`
-      }
-      return dStr
-    }
-
-    const startMY = parseMonthYear(minD)
-    const endMY = parseMonthYear(maxD)
-    const label = startMY === endMY ? startMY : `${startMY} – ${endMY}`
-    return {
-      label,
-      start: minD,
-      end: maxD,
-      full: `${minD} to ${maxD}`
-    }
-  }
-
-  const activeScatterRange = getScatterDateRangeInfo(filteredScatterPoints)
-  const activeCorrR = computeActiveCorrelation(filteredScatterPoints)
-
-  const scatterChartData = {
-    datasets: [
-      {
-        label: `${scatterYearFilter === 'ALL' ? 'All Historical Observations' : `Year ${scatterYearFilter} Observations`} (${filteredScatterPoints.length} Shifts)`,
-        data: filteredScatterPoints.map(p => ({
-          x: p.x,
-          y: p.y,
-          date: p.date,
-          shift: p.shift,
-          plant_id: p.plant_id
-        })),
-        backgroundColor: 'rgba(56, 189, 248, 0.45)',
-        borderColor: '#38bdf8',
-        pointRadius: 4,
-        datalabels: { display: false }
-      },
-      ...(scatterData?.selected_event_point ? [{
-        label: 'Selected Event Observation',
-        data: [{
-          x: scatterData.selected_event_point.x,
-          y: scatterData.selected_event_point.y,
-          date: scatterData.selected_event_point.date,
-          shift: scatterData.selected_event_point.shift,
-          plant_id: scatterData.selected_event_point.plant_id
-        }],
-        backgroundColor: '#f43f5e',
-        borderColor: '#ffffff',
-        borderWidth: 2,
-        pointRadius: 9,
-        pointHoverRadius: 11,
-        datalabels: { display: false }
-      }] : [])
-    ]
-  }
-
-  const scatterChartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11, weight: '600' } } },
-      tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        borderWidth: 1,
-        padding: 12,
-        callbacks: {
-          title: (items) => {
-            const raw = items[0]?.raw
-            if (raw && raw.date) {
-              return `📅 Date: ${raw.date} (${raw.shift}) • Plant ${raw.plant_id}`
-            }
-            return 'Observation Point'
-          },
-          label: (ctx) => {
-            const raw = ctx.raw
-            return [
-              ` ${scatterData?.parameter?.name || 'Parameter'}: ${raw.x} ${scatterData?.parameter?.unit || ''}`,
-              ` Recovery Efficiency: ${raw.y}%`
-            ]
-          }
-        }
-      }
-    },
-    scales: {
-      x: {
-        title: { display: true, text: `${scatterData?.parameter?.name || 'Parameter'} (${scatterData?.parameter?.unit || ''})`, color: '#94a3b8', font: { size: 11, weight: '600' } },
-        ticks: { color: '#94a3b8' },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      },
-      y: {
-        title: { display: true, text: 'Bromine Recovery (%)', color: '#94a3b8', font: { size: 11, weight: '600' } },
-        ticks: { color: '#94a3b8', callback: (v) => v + '%' },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      }
-    }
-  }
-
-  // ── Engineering Parameter Categories & Benchmark Comparison Chart ──
-  const selectedEventBatch = analysisData?.benchmark_batches?.selected_event || selectedEvent || {}
-  const baselineBatch = analysisData?.benchmark_batches?.baseline_batch || {}
-  const bestBatch = analysisData?.benchmark_batches?.best_batch || {}
-  const activeBenchmarkBatch = benchmarkType === 'best' ? bestBatch : baselineBatch
-
-
-  const activeCategoryObj = PARAM_CATEGORIES.find(c => c.id === selectedParamCategory) || PARAM_CATEGORIES[0]
-  let activeMetrics = activeCategoryObj.metrics
-  if (selectedParamCategory === 'Flows & Consumptions' && flowSubGroup !== 'ALL') {
-    const sub = FLOW_SUBGROUPS.find(s => s.id === flowSubGroup)
-    if (sub?.ids) {
-      activeMetrics = activeCategoryObj.metrics.filter(m => sub.ids.includes(m.id))
-    }
-  }
-
-  const isHorizontal = benchmarkOrientation === 'horizontal'
-
-  const eventPlotData = []
-  const benchPlotData = []
-  const eventRawData = []
-  const benchRawData = []
-
-  activeMetrics.forEach((m) => {
-    const rawEv = Number(selectedEventBatch[m.id] ?? 0)
-    const rawBench = Number(activeBenchmarkBatch[m.id] ?? 0)
-    eventRawData.push(rawEv)
-    benchRawData.push(rawBench)
-    eventPlotData.push(Number(rawEv.toFixed(2)))
-    benchPlotData.push(Number(rawBench.toFixed(2)))
-  })
-
-  const resourceBarData = {
-    labels: activeMetrics.map(m => m.name),
-    datasets: [
-      {
-        label: `Selected Event (${selectedEventBatch.date || selectedEvent?.date} ${selectedEventBatch.shift || selectedEvent?.shift})`,
-        data: eventPlotData,
-        backgroundColor: 'rgba(244, 63, 94, 0.85)',
-        borderColor: '#f43f5e',
-        borderWidth: 1.5,
-        borderRadius: 5,
-        datalabels: {
-          display: true,
-          anchor: 'end',
-          align: isHorizontal ? 'right' : 'top',
-          offset: 4,
-          color: '#fda4af',
-          backgroundColor: 'rgba(15, 23, 42, 0.92)',
-          borderColor: 'rgba(244, 63, 94, 0.4)',
-          borderWidth: 1,
-          borderRadius: 4,
-          padding: { top: 2, bottom: 2, left: 5, right: 5 },
-          font: { size: 10, weight: 'bold' },
-          formatter: (val, ctx) => {
-            const m = activeMetrics[ctx.dataIndex]
-            const raw = eventRawData[ctx.dataIndex]
-            return `${raw.toFixed(1)} ${m?.unit || ''}`
-          }
-        }
-      },
-      {
-        label: `${benchmarkType === 'best' ? 'Golden Best Standard (Cohort Average)' : 'Baseline Benchmark Standard (Cohort Average)'} (${activeBenchmarkBatch.date || '—'})`,
-        data: benchPlotData,
-        backgroundColor: benchmarkType === 'best' ? 'rgba(16, 185, 129, 0.85)' : 'rgba(6, 182, 212, 0.85)',
-        borderColor: benchmarkType === 'best' ? '#10b981' : '#06b6d4',
-        borderWidth: 1.5,
-        borderRadius: 5,
-        datalabels: {
-          display: true,
-          anchor: 'end',
-          align: isHorizontal ? 'right' : 'top',
-          offset: 4,
-          color: benchmarkType === 'best' ? '#6ee7b7' : '#7dd3fc',
-          backgroundColor: 'rgba(15, 23, 42, 0.92)',
-          borderColor: benchmarkType === 'best' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(6, 182, 212, 0.4)',
-          borderWidth: 1,
-          borderRadius: 4,
-          padding: { top: 2, bottom: 2, left: 5, right: 5 },
-          font: { size: 10, weight: 'bold' },
-          formatter: (val, ctx) => {
-            const m = activeMetrics[ctx.dataIndex]
-            const raw = benchRawData[ctx.dataIndex]
-            return `${raw.toFixed(1)} ${m?.unit || ''}`
-          }
-        }
-      }
-    ]
-  }
-
-  const resourceBarOptions = {
-    indexAxis: isHorizontal ? 'y' : 'x',
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top',
-        labels: { color: '#cbd5e1', font: { size: 11, weight: '600' } }
-      },
-      tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        borderWidth: 1,
-        padding: 12,
-        callbacks: {
-          label: (ctx) => {
-            const idx = ctx.dataIndex
-            const m = activeMetrics[idx]
-            const rawEv = eventRawData[idx]
-            const rawBench = benchRawData[idx]
-            const delta = rawEv - rawBench
-            const deltaPct = rawBench > 0 ? ((delta / rawBench) * 100).toFixed(1) : '0'
-
-            if (ctx.datasetIndex === 0) {
-              return ` Selected Event: ${rawEv.toFixed(2)} ${m?.unit || ''} (${delta >= 0 ? '+' : ''}${delta.toFixed(2)} ${m?.unit || ''} | ${delta >= 0 ? '+' : ''}${deltaPct}%)`
-            } else {
-              return ` Benchmark Batch: ${rawBench.toFixed(2)} ${m?.unit || ''}`
-            }
-          }
-        }
-      }
-    },
-    scales: isHorizontal ? {
-      x: {
-        type: 'linear',
-        title: {
-          display: true,
-          text: 'Parameter Value (Raw)',
-          color: '#94a3b8',
-          font: { size: 11, weight: '600' }
-        },
-        ticks: {
-          color: '#94a3b8'
-        },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      },
-      y: {
-        ticks: {
-          color: '#e2e8f0',
-          font: { size: 11, weight: '600' }
-        },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      }
-    } : {
-      x: {
-        ticks: {
-          color: '#cbd5e1',
-          font: { size: 10, weight: '600' },
-          maxRotation: activeMetrics.length > 8 ? 45 : 0,
-          minRotation: activeMetrics.length > 8 ? 45 : 0
-        },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      },
-      y: {
-        type: 'linear',
-        title: {
-          display: true,
-          text: 'Parameter Value (Raw)',
-          color: '#94a3b8',
-          font: { size: 11, weight: '600' }
-        },
-        ticks: {
-          color: '#94a3b8'
-        },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      }
-    }
-  }
-
-  // ── Context Window Timeline Chart ──
-  const timelineData = analysisData?.timeline_context?.data || []
-  const timelineLabels = timelineData.map(t => `${t.date.slice(5)} ${t.shift.replace('Shift ', 'S')}`)
-  const currentParamObj = analysisData?.parameter_ranking?.find(p => p.id === selectedParamId)
-
-  const contextChartData = {
-    labels: timelineLabels,
-    datasets: [
-      {
-        type: 'line',
-        label: 'Recovery Efficiency %',
-        data: timelineData.map(t => t.recovery_pct),
-        borderColor: '#34d399',
-        backgroundColor: '#34d399',
-        borderWidth: 2.5,
-        yAxisID: 'y_rec',
-        pointRadius: timelineData.map(t => t.is_selected_event ? 8 : 4),
-        pointBackgroundColor: timelineData.map(t => t.is_selected_event ? '#f43f5e' : (t.classification === 'WORST' ? '#f43f5e' : '#34d399')),
-        pointBorderColor: timelineData.map(t => t.is_selected_event ? '#ffffff' : 'transparent'),
-        pointBorderWidth: timelineData.map(t => t.is_selected_event ? 3 : 1),
-        datalabels: {
-          display: true,
-          align: 'top',
-          offset: 2,
-          color: '#34d399',
-          font: { size: 10, weight: 'bold' },
-          formatter: (v) => `${Number(v).toFixed(1)}%`
-        }
-      },
-      ...(currentParamObj ? [{
-        type: 'line',
-        label: `${currentParamObj.name} (${currentParamObj.unit})`,
-        data: timelineData.map(t => {
-          const val = t[selectedParamId]
-          return (val !== undefined && val !== null && !isNaN(Number(val))) ? Number(Number(val).toFixed(2)) : null
-        }),
-        borderColor: '#38bdf8',
-        backgroundColor: '#38bdf8',
-        borderDash: [4, 4],
-        borderWidth: 2,
-        yAxisID: 'y_param',
-        pointRadius: 4,
-        pointHoverRadius: 6,
-        datalabels: {
-          display: true,
-          align: 'bottom',
-          offset: 2,
-          color: '#38bdf8',
-          font: { size: 10, weight: 'bold' },
-          formatter: (v) => (v !== null && v !== undefined) ? `${Number(v).toFixed(1)}` : ''
-        }
-      }] : [])
-    ]
-  }
-
-  const contextChartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11, weight: '600' } } },
-      tooltip: {
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        borderWidth: 1,
-        padding: 10,
-        callbacks: {
-          title: (items) => {
-            const idx = items[0].dataIndex
-            const t = timelineData[idx]
-            return `${t.date} (${t.shift}) ${t.is_selected_event ? '★ SELECTED EVENT' : ''}`
-          },
-          label: (ctx) => {
-            if (ctx.datasetIndex === 0) {
-              return ` Recovery: ${Number(ctx.raw).toFixed(2)}%`
-            }
-            return ` ${currentParamObj?.name || 'Parameter'}: ${Number(ctx.raw).toFixed(2)} ${currentParamObj?.unit || ''}`
-          }
-        }
-      }
-    },
-    scales: {
-      x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-      y_rec: {
-        type: 'linear',
-        position: 'left',
-        min: 0,
-        max: 110,
-        ticks: { color: '#34d399', callback: (v) => v + '%' },
-        title: { display: true, text: 'Recovery %', color: '#34d399', font: { size: 11, weight: '600' } },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      },
-      y_param: {
-        type: 'linear',
-        position: 'right',
-        ticks: { color: '#38bdf8' },
-        title: { display: true, text: `${currentParamObj?.name || 'Parameter'} (${currentParamObj?.unit || ''})`, color: '#38bdf8', font: { size: 11, weight: '600' } },
-        grid: { drawOnChartArea: false }
-      }
-    }
-  }
-
-  const isWorstActive = selectedCohorts.includes('WORST')
-  const isBaselineActive = selectedCohorts.includes('BASELINE')
-  const isBestActive = selectedCohorts.includes('BEST')
-
-
-  // =========================================================================
-  // BATCH COHORT PARAMETER BENCHMARK & DISTRIBUTION EXPLORER DATA COMPUTATION
-  // =========================================================================
+  // Parameter Distribution Computations for Section 2
   const activeCohortCategoryObj = PARAM_CATEGORIES.find(c => c.id === cohortParamCategory) || PARAM_CATEGORIES[0]
   let activeCohortMetrics = activeCohortCategoryObj.metrics
   if (cohortParamCategory === 'Flows & Consumptions' && cohortFlowSubGroup !== 'ALL') {
@@ -1237,9 +381,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
     }
   }
 
-  const isCohortHorizontal = cohortOrientation === 'horizontal'
-
-  // Extract cohort statistics from backend distribution
   const cohortParamsMap = {}
   if (cohortDistributionData?.parameters) {
     cohortDistributionData.parameters.forEach(p => {
@@ -1247,21 +388,16 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
     })
   }
 
-  // Extract individual worst batches
   const allWorstBatches = (cohortDistributionData?.batches || []).filter(b => b.classification === 'WORST')
   const activeWorstBatches = allWorstBatches.slice(0, selectedWorstBatchLimit === 'ALL' ? allWorstBatches.length : Number(selectedWorstBatchLimit))
 
-  // Datasets for Benchmark / Side-by-Side Mode
   const cohortDatasets = []
   let chartLabels = []
 
   if (cohortCompareMode === 'INDIVIDUAL_BATCHES') {
-    // ── INDIVIDUAL BATCHES SIDE-BY-SIDE MODE ──
     if (batchFocusParam === 'ALL') {
-      // Multi-Parameter side-by-side view for the selected worst batches
       chartLabels = activeCohortMetrics.map(m => m.name)
 
-      // Add a dataset for each individual selected worst batch
       activeWorstBatches.forEach((b, idx) => {
         const batchData = activeCohortMetrics.map(m => {
           const val = b.params ? b.params[m.id] : b[m.id]
@@ -1279,7 +415,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         })
       })
 
-      // Add Baseline Benchmark reference dataset
       cohortDatasets.push({
         label: `Baseline Benchmark Standard (Cohort Average, N=${cohortDistributionData?.counts?.baseline || overviewData?.cohort_summary?.baseline_count || 0} Shifts)`,
         data: activeCohortMetrics.map(m => cohortParamsMap[m.id]?.stats?.baseline?.mean ?? 0),
@@ -1290,7 +425,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         borderRadius: 3
       })
 
-      // Add Best Batches Golden Benchmark reference dataset
       cohortDatasets.push({
         label: `Best Batches Golden Benchmark (Cohort Average, N=${cohortDistributionData?.counts?.best || overviewData?.cohort_summary?.best_count || 0} Shifts)`,
         data: activeCohortMetrics.map(m => cohortParamsMap[m.id]?.stats?.best?.mean ?? 0),
@@ -1301,7 +435,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         borderRadius: 3
       })
     } else {
-      // Single Parameter Zoom across all selected worst batches
       const focusedMetric = activeCohortMetrics.find(m => m.id === batchFocusParam) || activeCohortMetrics[0]
       chartLabels = activeWorstBatches.map(b => `${b.plant_id} (${b.date.slice(5)} ${b.shift.replace('Shift ', 'S')})`)
 
@@ -1318,7 +451,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         borderRadius: 4
       })
 
-      // Add baseline benchmark line
       const baselineVal = cohortParamsMap[focusedMetric.id]?.stats?.baseline?.mean ?? 0
       cohortDatasets.push({
         type: 'line',
@@ -1332,7 +464,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         fill: false
       })
 
-      // Add best batches golden benchmark line
       const bestVal = cohortParamsMap[focusedMetric.id]?.stats?.best?.mean ?? 0
       cohortDatasets.push({
         type: 'line',
@@ -1347,7 +478,6 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
       })
     }
   } else {
-    // ── COHORT AVERAGES MODE (WORST, BASELINE, BEST) ──
     chartLabels = activeCohortMetrics.map(m => m.name)
 
     if (selectedCohortFilter === 'ALL') {
@@ -1431,28 +561,18 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
   }
 
   const cohortBarChartOptions = {
-    indexAxis: isCohortHorizontal && batchFocusParam === 'ALL' ? 'y' : 'x',
+    indexAxis: 'x',
     responsive: true,
     maintainAspectRatio: false,
-    layout: {
-      padding: {
-        top: isCohortHorizontal && batchFocusParam === 'ALL' ? 10 : 28,
-        right: isCohortHorizontal && batchFocusParam === 'ALL' ? 45 : 15,
-        left: 10,
-        bottom: 10
-      }
-    },
     plugins: {
-      legend: {
-        display: false
-      },
+      legend: { display: false },
       datalabels: {
         display: (context) => {
           const val = context.dataset.data[context.dataIndex]
           return val !== null && val !== undefined && val !== 0
         },
-        anchor: isCohortHorizontal && batchFocusParam === 'ALL' ? 'end' : 'end',
-        align: isCohortHorizontal && batchFocusParam === 'ALL' ? 'right' : 'top',
+        anchor: 'end',
+        align: 'top',
         offset: 3,
         color: '#f8fafc',
         backgroundColor: 'rgba(15, 23, 42, 0.88)',
@@ -1514,7 +634,213 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
     }
   }
 
-    return (
+  // Scatter plot computations for Deep RCA
+  const rawScatterPoints = scatterData?.scatter_points || []
+  const filteredScatterPoints = rawScatterPoints.filter(p => {
+    if (scatterYearFilter === '2025') return p.date && p.date.startsWith('2025')
+    if (scatterYearFilter === '2026') return p.date && p.date.startsWith('2026')
+    return true
+  })
+
+  const getScatterDateRangeInfo = (pts) => {
+    if (!pts || pts.length === 0) return { label: 'No observations', full: '' }
+    const dates = pts.map(p => p.date).filter(Boolean).sort()
+    if (dates.length === 0) return { label: 'No date data', full: '' }
+    const minD = dates[0]
+    const maxD = dates[dates.length - 1]
+
+    const parseMY = (dStr) => {
+      if (!dStr) return ''
+      const parts = dStr.split('-')
+      if (parts.length >= 2) {
+        const year = parts[0]
+        const monthNum = parseInt(parts[1], 10)
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        const mName = monthNames[monthNum - 1] || parts[1]
+        return `${mName} ${year}`
+      }
+      return dStr
+    }
+
+    const startMY = parseMY(minD)
+    const endMY = parseMY(maxD)
+    return {
+      label: startMY === endMY ? startMY : `${startMY} – ${endMY}`,
+      start: minD,
+      end: maxD,
+      full: `${minD} to ${maxD}`
+    }
+  }
+
+  const activeScatterRange = getScatterDateRangeInfo(filteredScatterPoints)
+
+  const scatterChartData = {
+    datasets: [
+      {
+        label: `${scatterYearFilter === 'ALL' ? 'All Historical Observations' : `Year ${scatterYearFilter} Observations`} (${filteredScatterPoints.length} Shifts)`,
+        data: filteredScatterPoints.map(p => ({
+          x: p.x,
+          y: p.y,
+          date: p.date,
+          shift: p.shift,
+          plant_id: p.plant_id
+        })),
+        backgroundColor: 'rgba(56, 189, 248, 0.45)',
+        borderColor: '#38bdf8',
+        pointRadius: 4,
+        datalabels: { display: false }
+      },
+      ...(scatterData?.selected_event_point ? [{
+        label: 'Selected Event Observation',
+        data: [{
+          x: scatterData.selected_event_point.x,
+          y: scatterData.selected_event_point.y,
+          date: scatterData.selected_event_point.date,
+          shift: scatterData.selected_event_point.shift,
+          plant_id: scatterData.selected_event_point.plant_id
+        }],
+        backgroundColor: '#f43f5e',
+        borderColor: '#ffffff',
+        borderWidth: 2,
+        pointRadius: 9,
+        pointHoverRadius: 11,
+        datalabels: { display: false }
+      }] : [])
+    ]
+  }
+
+  const scatterChartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11, weight: '600' } } },
+      tooltip: {
+        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+        borderColor: 'rgba(255, 255, 255, 0.15)',
+        borderWidth: 1,
+        padding: 12,
+        callbacks: {
+          title: (items) => {
+            const raw = items[0]?.raw
+            if (raw && raw.date) {
+              return `📅 Date: ${raw.date} (${raw.shift}) • Plant ${raw.plant_id}`
+            }
+            return 'Observation Point'
+          },
+          label: (ctx) => {
+            const raw = ctx.raw
+            return [
+              ` ${scatterData?.parameter_name || 'Parameter'}: ${raw.x} ${scatterData?.unit || ''}`,
+              ` Recovery Efficiency: ${raw.y}%`
+            ]
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        title: { display: true, text: `${scatterData?.parameter_name || 'Parameter'} (${scatterData?.unit || ''})`, color: '#94a3b8', font: { size: 11, weight: '600' } },
+        ticks: { color: '#94a3b8' },
+        grid: { color: 'rgba(255,255,255,0.05)' }
+      },
+      y: {
+        title: { display: true, text: 'Bromine Recovery (%)', color: '#94a3b8', font: { size: 11, weight: '600' } },
+        ticks: { color: '#94a3b8', callback: (v) => v + '%' },
+        grid: { color: 'rgba(255,255,255,0.05)' }
+      }
+    }
+  }
+
+  // Timeline Context Chart Data
+  const timelineData = analysisData?.timeline_context?.data || []
+  const timelineLabels = timelineData.map(t => `${t.date.slice(5)} ${t.shift.replace('Shift ', 'S')}`)
+  const currentParamObj = analysisData?.parameter_ranking?.find(p => p.id === selectedParamId)
+
+  const contextChartData = {
+    labels: timelineLabels,
+    datasets: [
+      {
+        type: 'line',
+        label: 'Recovery Efficiency %',
+        data: timelineData.map(t => t.recovery_pct),
+        borderColor: '#34d399',
+        backgroundColor: '#34d399',
+        borderWidth: 2.5,
+        yAxisID: 'y_rec',
+        pointRadius: timelineData.map(t => t.is_selected_event ? 8 : 4),
+        pointBackgroundColor: timelineData.map(t => t.is_selected_event ? '#f43f5e' : (t.classification === 'WORST' ? '#f43f5e' : '#34d399')),
+        pointBorderColor: timelineData.map(t => t.is_selected_event ? '#ffffff' : 'transparent'),
+        pointBorderWidth: timelineData.map(t => t.is_selected_event ? 3 : 1),
+        datalabels: {
+          display: true,
+          align: 'top',
+          offset: 2,
+          color: '#34d399',
+          font: { size: 10, weight: 'bold' },
+          formatter: (v) => `${Number(v).toFixed(1)}%`
+        }
+      },
+      ...(currentParamObj ? [{
+        type: 'line',
+        label: `${currentParamObj.name} (${currentParamObj.unit})`,
+        data: timelineData.map(t => {
+          const val = t[selectedParamId]
+          return (val !== undefined && val !== null && !isNaN(Number(val))) ? Number(Number(val).toFixed(2)) : null
+        }),
+        borderColor: '#38bdf8',
+        backgroundColor: '#38bdf8',
+        borderDash: [4, 4],
+        borderWidth: 2,
+        yAxisID: 'y_param',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        datalabels: {
+          display: true,
+          align: 'bottom',
+          offset: 2,
+          color: '#38bdf8',
+          font: { size: 10, weight: 'bold' },
+          formatter: (v) => (v !== null && v !== undefined) ? `${Number(v).toFixed(1)}` : ''
+        }
+      }] : [])
+    ]
+  }
+
+  const contextChartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'top', labels: { color: '#cbd5e1', font: { size: 11, weight: '600' } } },
+      tooltip: {
+        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+        borderColor: 'rgba(255, 255, 255, 0.15)',
+        borderWidth: 1,
+        padding: 12
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: '#94a3b8', font: { size: 10 } },
+        grid: { color: 'rgba(255,255,255,0.05)' }
+      },
+      y_rec: {
+        type: 'linear',
+        position: 'left',
+        title: { display: true, text: 'Recovery Efficiency %', color: '#34d399' },
+        ticks: { color: '#34d399', callback: (v) => v + '%' },
+        grid: { color: 'rgba(52, 211, 153, 0.1)' }
+      },
+      y_param: {
+        type: 'linear',
+        position: 'right',
+        title: { display: true, text: `${currentParamObj?.name || 'Parameter'} (${currentParamObj?.unit || ''})`, color: '#38bdf8' },
+        ticks: { color: '#38bdf8' },
+        grid: { drawOnChartArea: false }
+      }
+    }
+  }
+
+  return (
     <div className="space-y-6 pb-16">
       {/* Top Utility Actions Bar */}
       <div className="flex flex-wrap items-center justify-end gap-2.5">
@@ -1547,1676 +873,114 @@ Risk Assessment: ${aiAnalysis.risk_assessment || '—'}
         </button>
       </div>
 
-      {/* 2. Performance Classification Cohort KPI Cards follow immediately */}
-
-      {/* 3. Three Main Performance Classification Cohort KPI Cards */}
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* WORST CARD */}
-          <button
-            type="button"
-            onClick={() => handleCohortToggle('WORST')}
-            className={`glass-card p-5 text-left transition-all relative overflow-hidden border ${
-              isWorstActive
-                ? 'border-rose-500 ring-2 ring-rose-500/40 bg-rose-950/30 shadow-lg shadow-rose-950/50'
-                : 'border-white/10 opacity-60 hover:opacity-100 hover:border-rose-500/40'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-extrabold px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 uppercase tracking-wider flex items-center gap-1.5">
-                <i className={`fa-solid ${isWorstActive ? 'fa-square-check' : 'fa-square'}`}></i>
-                WORST COHORT
-              </span>
-              <span className="text-[11px] font-bold text-slate-400">Bottom 10%</span>
-            </div>
-            <div className="text-2xl font-black text-rose-400 tracking-tight">
-              ≤ {thresholds.worst_threshold_pct}% <span className="text-xs font-medium text-slate-400">Recovery</span>
-            </div>
-            <div className="flex items-center justify-between text-xs text-slate-400 mt-2 pt-2 border-t border-white/5">
-              <span>Avg Yield: <strong className="text-rose-300">{overviewData?.cohort_summary?.worst_avg_recovery || 0}%</strong></span>
-              <span><strong>{overviewData?.cohort_summary?.worst_count || 0}</strong> Observations</span>
-            </div>
-          </button>
-
-          {/* BASELINE CARD */}
-          <button
-            type="button"
-            onClick={() => handleCohortToggle('BASELINE')}
-            className={`glass-card p-5 text-left transition-all relative overflow-hidden border ${
-              isBaselineActive
-                ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-950/30 shadow-lg shadow-cyan-950/50'
-                : 'border-white/10 opacity-60 hover:opacity-100 hover:border-cyan-500/40'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-extrabold px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 uppercase tracking-wider flex items-center gap-1.5">
-                <i className={`fa-solid ${isBaselineActive ? 'fa-square-check' : 'fa-square'}`}></i>
-                BASELINE COHORT
-              </span>
-              <span className="text-[11px] font-bold text-slate-400">40th – 60th %ile</span>
-            </div>
-            <div className="text-2xl font-black text-cyan-300 tracking-tight">
-              {thresholds.baseline_lower_pct}% – {thresholds.baseline_upper_pct}% <span className="text-xs font-medium text-slate-400">Recovery</span>
-            </div>
-            <div className="flex items-center justify-between text-xs text-slate-400 mt-2 pt-2 border-t border-white/5">
-              <span>Avg Yield: <strong className="text-cyan-300">{overviewData?.cohort_summary?.baseline_avg_recovery || 0}%</strong></span>
-              <span><strong>{overviewData?.cohort_summary?.baseline_count || 0}</strong> Observations</span>
-            </div>
-          </button>
-
-          {/* BEST CARD */}
-          <button
-            type="button"
-            onClick={() => handleCohortToggle('BEST')}
-            className={`glass-card p-5 text-left transition-all relative overflow-hidden border ${
-              isBestActive
-                ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-950/30 shadow-lg shadow-emerald-950/50'
-                : 'border-white/10 opacity-60 hover:opacity-100 hover:border-emerald-500/40'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-extrabold px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase tracking-wider flex items-center gap-1.5">
-                <i className={`fa-solid ${isBestActive ? 'fa-square-check' : 'fa-square'}`}></i>
-                BEST COHORT
-              </span>
-              <span className="text-[11px] font-bold text-slate-400">Top 10%</span>
-            </div>
-            <div className="text-2xl font-black text-emerald-400 tracking-tight">
-              ≥ {thresholds.best_threshold_pct}% <span className="text-xs font-medium text-slate-400">Recovery</span>
-            </div>
-            <div className="flex items-center justify-between text-xs text-slate-400 mt-2 pt-2 border-t border-white/5">
-              <span>Avg Yield: <strong className="text-emerald-300">{overviewData?.cohort_summary?.best_avg_recovery || 0}%</strong></span>
-              <span><strong>{overviewData?.cohort_summary?.best_count || 0}</strong> Observations</span>
-            </div>
-          </button>
-        </div>
-
-      {/* 4. Historical Performance Graph */}
-      <ChartCard
-        title={`Historical Performance Trend & Cohort Comparison (${perfViewMode === 'DAY' ? 'Day-wise' : 'Shift-wise'})`}
-        icon="fa-solid fa-chart-line text-cyan-400"
-        className="glass-card p-5 border-white/10"
-        headerRight={
-          <div className="flex items-center gap-3 flex-wrap">
-            {/* Shift vs Day Resolution Toggle */}
-            <div className="flex items-center bg-slate-900 p-0.5 rounded-lg border border-white/10 text-xs shadow-inner">
-              <button
-                type="button"
-                onClick={() => handlePerfViewModeChange('SHIFT')}
-                className={`px-3 py-1 rounded-md font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  perfViewMode === 'SHIFT'
-                    ? 'bg-cyan-500 text-slate-950 shadow-md font-black'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-                title="View individual 8-hour shift recovery points"
-              >
-                <i className="fa-solid fa-clock text-[10px]"></i>
-                <span>Shift-wise</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePerfViewModeChange('DAY')}
-                className={`px-3 py-1 rounded-md font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  perfViewMode === 'DAY'
-                    ? 'bg-cyan-500 text-slate-950 shadow-md font-black'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-                title="View combined 24-hour daily recovery points"
-              >
-                <i className="fa-solid fa-calendar-day text-[10px]"></i>
-                <span>Day-wise</span>
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-white/5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-              <span>Worst ({isWorstActive ? 'Active' : 'Hidden'})</span>
-              <span className="w-2.5 h-2.5 rounded-full bg-cyan-500 ml-2"></span>
-              <span>Baseline ({isBaselineActive ? 'Active' : 'Hidden'})</span>
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ml-2"></span>
-              <span>Best ({isBestActive ? 'Active' : 'Hidden'})</span>
-            </div>
-            <button
-              onClick={handleSelectAllCohorts}
-              className="text-xs px-2.5 py-1 rounded bg-slate-800 text-slate-300 hover:text-white border border-white/10"
-            >
-              Show All
-            </button>
-          </div>
-        }
-        chartHeight="h-[380px]"
-      >
-        <Chart type="line" data={perfChartData} options={perfChartOptions} />
-      </ChartCard>
-
-      {/* 5. Operational Batches & Events Selection Table */}
-      <div className="glass-card p-5 border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <i className={`fa-solid ${
-                selectedTableCohort === 'WORST'
-                  ? 'fa-triangle-exclamation text-rose-400'
-                  : (selectedTableCohort === 'BEST'
-                      ? 'fa-trophy text-emerald-400'
-                      : (selectedTableCohort === 'BASELINE'
-                          ? 'fa-bullseye text-cyan-400'
-                          : 'fa-list-check text-cyan-400'))
-              }`}></i>
-              {selectedTableCohort === 'ALL'
-                ? 'All Operational Batches & Events'
-                : (selectedTableCohort === 'WORST'
-                    ? 'Abnormal & Low-Recovery Events'
-                    : (selectedTableCohort === 'BASELINE'
-                        ? 'Baseline Benchmark Operations'
-                        : 'High-Performance & Best Batches'))} ({eventsData?.events?.length || 0})
-            </h3>
-            <p className="text-xs text-slate-400">
-              {selectedTableCohort === 'ALL'
-                ? `Displaying all ${cohort_summary.total_observations} historical shift operations across Worst, Baseline, and Best cohorts (MT mass quantities)`
-                : (selectedTableCohort === 'WORST'
-                    ? `Historical operations falling into the WORST performance cohort (≤ ${thresholds.worst_threshold_pct}% recovery)`
-                    : (selectedTableCohort === 'BASELINE'
-                        ? `Historical operations in the BASELINE cohort (${thresholds.baseline_lower_pct}% – ${thresholds.baseline_upper_pct}% recovery)`
-                        : `Top-tier high recovery operations in the BEST cohort (≥ ${thresholds.best_threshold_pct}% recovery)`))}
-            </p>
-          </div>
-
-          {/* Table Cohort Segmented Control */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-white/10 text-xs">
-            <button
-              type="button"
-              onClick={() => handleTableCohortChange('ALL')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                selectedTableCohort === 'ALL'
-                  ? 'bg-gradient-to-r from-cyan-500 to-indigo-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <i className="fa-solid fa-list text-[10px]"></i>
-              <span>All Data</span>
-              <span className="text-[10px] opacity-80">({eventsData?.counts?.all || cohort_summary.total_observations})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTableCohortChange('WORST')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                selectedTableCohort === 'WORST'
-                  ? 'bg-rose-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-rose-300'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-rose-400"></span>
-              <span>Worst</span>
-              <span className="text-[10px] opacity-80">({eventsData?.counts?.worst || overviewData?.cohort_summary?.worst_count || 0})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTableCohortChange('BASELINE')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                selectedTableCohort === 'BASELINE'
-                  ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-cyan-300'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-              <span>Baseline</span>
-              <span className="text-[10px] opacity-80">({eventsData?.counts?.baseline || overviewData?.cohort_summary?.baseline_count || 0})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTableCohortChange('BEST')}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 ${
-                selectedTableCohort === 'BEST'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-emerald-300'
-              }`}
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span>Good / Best</span>
-              <span className="text-[10px] opacity-80">({eventsData?.counts?.best || overviewData?.cohort_summary?.best_count || 0})</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto max-h-[380px] custom-scrollbar border border-white/5 rounded-xl">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-900/90 sticky top-0 z-10 text-slate-400 font-semibold border-b border-white/10">
-              <tr>
-                <th className="p-3">Date</th>
-                <th className="p-3">Plant</th>
-                <th className="p-3">Shift</th>
-                <th className="p-3 text-center">Cohort</th>
-                <th className="p-3 text-right">Available Br₂ (MT)</th>
-                <th className="p-3 text-right">Produced Br₂ (MT)</th>
-                <th className="p-3 text-right">Recovery %</th>
-                <th className="p-3 text-right">Baseline %</th>
-                <th className="p-3 text-right">Deviation</th>
-                <th className="p-3 text-right">Bromine Loss (MT)</th>
-                <th className="p-3 text-right">Effluent Loss (MT)</th>
-                <th className="p-3">Operational Status</th>
-                <th className="p-3">Supervisor</th>
-                <th className="p-3 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {(eventsData?.events || []).map((ev) => {
-                const isSelected = selectedEvent && selectedEvent.plant_id === ev.plant_id && selectedEvent.date === ev.date && selectedEvent.shift === ev.shift
-                return (
-                  <tr
-                    key={`${ev.plant_id}-${ev.date}-${ev.shift}`}
-                    onClick={() => handleSelectEvent(ev)}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-cyan-500/15 border-l-4 border-l-cyan-400 font-medium'
-                        : 'hover:bg-white/5 text-slate-300'
-                    }`}
-                  >
-                    <td className="p-3 font-semibold text-white">{ev.date}</td>
-                    <td className="p-3 font-bold text-cyan-400">{ev.plant_id}</td>
-                    <td className="p-3">{ev.shift}</td>
-                    <td className="p-3 text-center">
-                      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border ${
-                        ev.classification === 'WORST'
-                          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                          : (ev.classification === 'BEST'
-                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                              : (ev.classification === 'BASELINE'
-                                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
-                                  : 'bg-slate-800 text-slate-400 border-white/10'))
-                      }`}>
-                        {ev.classification === 'BEST' ? 'GOOD/BEST' : ev.classification}
-                      </span>
-                    </td>
-                    <td className="p-3 text-right font-semibold text-sky-300">{Number(ev.available_bromine_mt).toFixed(2)} MT</td>
-                    <td className="p-3 text-right font-semibold text-emerald-300">{Number(ev.bromine_produced_mt).toFixed(2)} MT</td>
-                    <td className={`p-3 text-right font-extrabold ${
-                      ev.classification === 'WORST' ? 'text-rose-400' : (ev.classification === 'BEST' ? 'text-emerald-400' : 'text-cyan-300')
-                    }`}>
-                      {ev.recovery_pct}%
-                    </td>
-                    <td className="p-3 text-right text-slate-400">{ev.baseline_recovery_pct}%</td>
-                    <td className={`p-3 text-right font-bold ${
-                      ev.deviation_pct < 0 ? 'text-rose-400' : (ev.deviation_pct > 0 ? 'text-emerald-400' : 'text-slate-300')
-                    }`}>
-                      {ev.deviation_pct > 0 ? `+${ev.deviation_pct}` : ev.deviation_pct}%
-                    </td>
-                    <td className="p-3 text-right text-amber-300 font-medium">{Number(ev.production_loss_mt).toFixed(2)} MT</td>
-                    <td className="p-3 text-right text-rose-300 font-medium">{Number(ev.effluent_loss_mt || 0).toFixed(2)} MT</td>
-                    <td className="p-3">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                        ev.has_incident_logs
-                          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                          : (ev.classification === 'BEST'
-                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                              : 'bg-amber-500/10 text-amber-300 border-amber-500/30')
-                      }`}>
-                        {ev.operational_status}
-                      </span>
-                    </td>
-                    <td className="p-3 text-slate-400">{ev.supervisor}</td>
-                    <td className="p-3 text-center">
-                      <button
-                        type="button"
-                        className={`px-3 py-1 rounded text-[11px] font-bold transition-all ${
-                          isSelected
-                            ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
-                            : 'bg-slate-800 hover:bg-cyan-600 text-white'
-                        }`}
-                      >
-                        {isSelected ? 'Investigating' : 'Analyze RCA'}
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      
-      {/* ========================================================================= */}
-      {/* 5. Parameter Distribution & Multi-Cohort Benchmark Section */}
-      <div className="glass-card p-6 sm:p-8 rounded-2xl border border-white/10 space-y-6">
-        {/* Card Header with Title */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/10">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 uppercase tracking-wider">
-                Section 2
-              </span>
-              <span className="text-xs text-slate-400 font-mono">
-                {activeWorstBatches.length} Worst Shifts Loaded
-              </span>
-            </div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <i className="fa-solid fa-chart-column text-cyan-400"></i>
-              Process Parameter Benchmark &amp; Cohort Distribution
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Compare actual operating parameters and consumption envelopes across worst batches side-by-side against baseline benchmarks.
-            </p>
-          </div>
-        </div>
-
-        {/* Structured Filter Controls */}
-        <div className="bg-slate-950/70 p-3.5 rounded-xl border border-white/10 space-y-3">
-          {/* Row 1: Parameter Category Buttons (ALL ON ONE LINE) + Individual Focus Dropdown */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Category Buttons on the Same Line */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
-                <i className="fa-solid fa-filter text-cyan-400 text-[10px]"></i>
-                Category:
-              </span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {PARAM_CATEGORIES.map(cat => {
-                  const isActive = cohortParamCategory === cat.id
-                  return (
-                    <button
-                      key={`cohort-cat-${cat.id}`}
-                      type="button"
-                      onClick={() => {
-                        setCohortParamCategory(cat.id)
-                        setBatchFocusParam('ALL')
-                        if (cat.id !== 'Flows & Consumptions') setCohortFlowSubGroup('ALL')
-                      }}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border ${
-                        isActive
-                          ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold shadow-sm'
-                          : 'bg-slate-900/90 text-slate-300 border-slate-700/80 hover:bg-slate-800 hover:text-white hover:border-slate-500'
-                      }`}
-                      title={cat.name}
-                    >
-                      <i className={`fa-solid ${cat.icon} text-[10px] ${isActive ? 'text-slate-950' : 'text-slate-400'}`}></i>
-                      <span>{cat.name}</span>
-                      <span className={`text-[10px] px-1 py-0.2 rounded font-bold ${
-                        isActive ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-slate-400'
-                      }`}>
-                        {cat.metrics.length}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Individual Parameter Focus Filter (on the same line) */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
-                <i className="fa-solid fa-bullseye text-amber-400 text-[10px]"></i>
-                Focus:
-              </span>
-              <select
-                value={batchFocusParam}
-                onChange={(e) => setBatchFocusParam(e.target.value)}
-                className="bg-slate-900 border border-slate-700 hover:border-cyan-500 focus:border-cyan-400 rounded-md px-2.5 py-1 text-xs text-white font-medium focus:outline-none transition-colors cursor-pointer max-w-[240px]"
-              >
-                <option value="ALL">All {activeCohortCategoryObj.name} ({activeCohortMetrics.length})</option>
-                {activeCohortMetrics.map(m => (
-                  <option key={`focus-opt-${m.id}`} value={m.id}>
-                    {m.name} ({m.unit})
-                  </option>
-                ))}
-              </select>
-
-              {batchFocusParam !== 'ALL' && (
-                <button
-                  type="button"
-                  onClick={() => setBatchFocusParam('ALL')}
-                  className="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-xs font-semibold transition-colors cursor-pointer"
-                  title="Reset to all metrics in category"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Sub-Filters for Flows (only when Flows & Consumptions is selected and showing all) */}
-          {cohortParamCategory === 'Flows & Consumptions' && batchFocusParam === 'ALL' && (
-            <div className="flex items-center gap-2 pt-2 border-t border-white/5 flex-wrap">
-              <span className="text-[11px] font-semibold text-slate-400 flex items-center gap-1 mr-1">
-                <i className="fa-solid fa-sliders text-cyan-400 text-[10px]"></i> Flow Group:
-              </span>
-              <div className="inline-flex items-center gap-1.5 flex-wrap">
-                {FLOW_SUBGROUPS.map(sub => {
-                  const isSubActive = cohortFlowSubGroup === sub.id
-                  return (
-                    <button
-                      key={`cohort-flow-sub-${sub.id}`}
-                      type="button"
-                      onClick={() => setCohortFlowSubGroup(sub.id)}
-                      className={`px-2 py-0.5 rounded text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer border ${
-                        isSubActive
-                          ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400 shadow-sm font-bold'
-                          : 'bg-slate-900/80 text-slate-400 border-slate-700 hover:bg-slate-800 hover:text-slate-200'
-                      }`}
-                    >
-                      <i className={`fa-solid ${sub.icon} text-[9px]`}></i>
-                      <span>{sub.name}</span>
-                      <span className="text-[9px] opacity-75">({sub.count})</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Row 2: Comparison Mode & Shift Count (ALL ON ONE LINE) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/5">
-            {/* Compare Mode */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1 whitespace-nowrap mr-1">
-                <i className="fa-solid fa-code-compare text-indigo-400 text-[10px]"></i>
-                Mode:
-              </span>
-              <div className="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setCohortCompareMode('INDIVIDUAL_BATCHES')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border ${
-                    cohortCompareMode === 'INDIVIDUAL_BATCHES'
-                      ? 'bg-rose-500 text-white border-rose-400 shadow-sm font-bold'
-                      : 'bg-slate-900/90 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  <i className="fa-solid fa-chart-simple text-[10px]"></i>
-                  <span>Individual Batches</span>
-                  <span className={`text-[10px] px-1 rounded font-bold ${
-                    cohortCompareMode === 'INDIVIDUAL_BATCHES' ? 'bg-black/30 text-white' : 'bg-slate-800 text-slate-400'
-                  }`}>
-                    {activeWorstBatches.length}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setCohortCompareMode('COHORT_AVERAGES')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border ${
-                    cohortCompareMode === 'COHORT_AVERAGES'
-                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm font-bold'
-                      : 'bg-slate-900/90 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  <i className="fa-solid fa-chart-bar text-[10px]"></i>
-                  <span>Cohort Averages</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Scope / Limit Selector based on mode */}
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
-                {cohortCompareMode === 'INDIVIDUAL_BATCHES' ? 'Batches to Display:' : 'Cohort Filter:'}
-              </span>
-              {cohortCompareMode === 'INDIVIDUAL_BATCHES' ? (
-                <div className="inline-flex items-center gap-1">
-                  {[5, 9, 15, 'ALL'].map(count => (
-                    <button
-                      key={`batch-count-${count}`}
-                      type="button"
-                      onClick={() => setSelectedWorstBatchLimit(count)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer border ${
-                        selectedWorstBatchLimit === count
-                          ? 'bg-rose-500 text-white border-rose-400 shadow-sm font-bold'
-                          : 'bg-slate-900/90 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
-                      }`}
-                    >
-                      {count === 'ALL' ? 'All' : `${count}`}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-1">
-                  {[
-                    { id: 'ALL', label: 'All' },
-                    { id: 'WORST', label: 'Worst' },
-                    { id: 'BASELINE', label: 'Baseline' },
-                    { id: 'BEST', label: 'Best' }
-                  ].map(c => (
-                    <button
-                      key={`cohort-filt-${c.id}`}
-                      type="button"
-                      onClick={() => setSelectedCohortFilter(c.id)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer border ${
-                        selectedCohortFilter === c.id
-                          ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm font-bold'
-                          : 'bg-slate-900/90 text-slate-300 border-slate-700 hover:bg-slate-800 hover:text-white'
-                      }`}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* ── MAIN BENCHMARK CHART & MATRIX CONTAINER ── */}
-        <div className="space-y-6">
-          {/* Chart Canvas */}
-            <ChartCard
-              title="Cohort Benchmark Parameter Distribution"
-              icon="fa-solid fa-chart-column text-rose-400"
-              className="w-full relative bg-slate-950/40 p-4 rounded-2xl border border-white/5"
-              chartHeight="h-[440px]"
-            >
-              {cohortDistLoading ? (
-                <div className="h-full flex items-center justify-center gap-3 text-cyan-400">
-                  <div className="w-6 h-6 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
-                  <span className="text-sm font-semibold animate-pulse">Calculating Multi-Batch Parameter Distributions...</span>
-                </div>
-              ) : (
-                <Chart type="bar" data={cohortBarChartData} options={cohortBarChartOptions} />
-              )}
-            </ChartCard>
-        </div>
-      </div>
-
-            {/* 6. Selected Event RCA Detailed Analysis Section (Collapsible Dropdown Accordion) */}
-      {selectedEvent && (
-        <div className="pt-2 space-y-4">
-          {/* Collapsible Accordion Header */}
-          <div className="glass-card p-4 border border-cyan-500/30 flex flex-wrap items-center justify-between gap-4 shadow-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center text-sm font-bold shadow-sm">
-                <i className="fa-solid fa-microscope"></i>
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase tracking-wider">
-                    Deep Root Cause Analysis
-                  </span>
-                  <span className="text-xs font-bold text-white">
-                    Plant {selectedEvent.plant_id} • {selectedEvent.date} ({selectedEvent.shift})
-                  </span>
-                  <span className="text-xs font-mono font-black text-rose-400">
-                    {selectedEvent.recovery_pct}% Recovery
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Detailed single-event telemetry audit, process deviations, AI diagnostics, and parameter scatter correlations
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleOpenTraceability('WORST')}
-                className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 text-xs font-semibold transition-colors cursor-pointer shadow-sm"
-              >
-                <i className="fa-solid fa-database mr-1.5 text-cyan-400"></i>
-                Underlying Records
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsDeepRcaExpanded(!isDeepRcaExpanded)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer border shadow-sm ${
-                  isDeepRcaExpanded
-                    ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
-                    : 'bg-slate-900 text-cyan-300 border-cyan-500/40 hover:bg-cyan-500/10'
-                }`}
-              >
-                <span>{isDeepRcaExpanded ? 'Hide Deep RCA' : 'Show Deep Root Cause Analysis'}</span>
-                <i className={`fa-solid fa-chevron-${isDeepRcaExpanded ? 'up' : 'down'} text-[11px]`}></i>
-              </button>
-            </div>
-          </div>
-
-          {/* Deep RCA Content - Toggled via isDeepRcaExpanded */}
-          {isDeepRcaExpanded && (
-            <div className="space-y-6">
-              {/* Event Comparison KPI Metric Cards */}
-              <div className="glass-card p-6 border-cyan-500/30">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-rose-500/30">
-                <div className="text-xs text-slate-400 mb-1">Event Bromine Recovery</div>
-                <div className="text-2xl font-black text-rose-400">{selectedEvent.recovery_pct}%</div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Yield: <strong className="text-emerald-300">{Number(selectedEvent.bromine_produced_mt).toFixed(2)} MT</strong> / Available: <strong className="text-sky-300">{Number(selectedEvent.available_bromine_mt).toFixed(2)} MT</strong>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-cyan-500/30">
-                <div className="text-xs text-slate-400 mb-1">Loss vs Baseline Benchmark</div>
-                <div className="text-2xl font-black text-rose-400">
-                  {selectedEvent.deviation_pct}% <span className="text-xs font-normal text-slate-400">pts</span>
-                </div>
-                <div className="text-[11px] text-cyan-300 mt-1">
-                  Baseline Target: {analysisData?.event_summary?.baseline_recovery_pct || overviewData?.cohort_summary?.baseline_avg_recovery || 0}%
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-amber-500/30">
-                <div className="text-xs text-slate-400 mb-1">Bromine Production Deficit</div>
-                <div className="text-2xl font-black text-amber-400">
-                  {Number(selectedEvent.production_loss_mt).toFixed(2)} MT
-                </div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Unrecovered bromine lost in effluent/vent
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/70 border border-emerald-500/30">
-                <div className="text-xs text-slate-400 mb-1">Loss vs Best Historical</div>
-                <div className="text-2xl font-black text-rose-400">
-                  {analysisData?.event_summary?.loss_vs_best_pct ?? '—'}% <span className="text-xs font-normal text-slate-400">pts</span>
-                </div>
-                <div className="text-[11px] text-emerald-300 mt-1">
-                  Best Benchmark: {analysisData?.event_summary?.best_recovery_pct || overviewData?.cohort_summary?.best_avg_recovery || 0}%
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 7. Parameter Deviation Ranking Table */}
-          <div className="glass-card p-5 border-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-ranking-star text-amber-400"></i>
-                  Process Parameters with Largest Historical Deviation
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Ranked by magnitude of percentage deviation from normal baseline operation. Click any parameter row to inspect correlation &amp; operating window.
-                </p>
-              </div>
-              <span className="text-xs text-slate-400">
-                {analysisData?.parameter_ranking?.length || 0} process parameters analyzed
-              </span>
-            </div>
-
-            {analysisLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
-              </div>
-            ) : (
-              <div className="overflow-x-auto max-h-[420px] custom-scrollbar border border-white/5 rounded-xl">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-900/90 sticky top-0 z-10 text-slate-400 font-semibold border-b border-white/10">
-                    <tr>
-                      <th className="p-3">Parameter Name</th>
-                      <th className="p-3">Subsystem</th>
-                      <th className="p-3 text-right">Event Value</th>
-                      <th className="p-3 text-right">Baseline Mean</th>
-                      <th className="p-3 text-right">Best Mean</th>
-                      <th className="p-3 text-right">Deviation Δ</th>
-                      <th className="p-3 text-right">Deviation %</th>
-                      <th className="p-3">Correlation with Recovery</th>
-                      <th className="p-3">Evidence Strength</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {(analysisData?.parameter_ranking || []).map((param) => {
-                      const isSelected = selectedParamId === param.id
-                      const isDevPos = param.deviation_pct >= 0
-                      return (
-                        <tr
-                          key={param.id}
-                          onClick={() => handleSelectParam(param.id)}
-                          className={`cursor-pointer transition-colors ${
-                            isSelected
-                              ? 'bg-cyan-500/15 border-l-4 border-l-cyan-400 font-medium'
-                              : 'hover:bg-white/5 text-slate-300'
-                          }`}
-                        >
-                          <td className="p-3 font-bold text-white flex items-center gap-2">
-                            {isSelected && <i className="fa-solid fa-arrow-right text-cyan-400 text-[10px]"></i>}
-                            {param.name}
-                          </td>
-                          <td className="p-3">
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/5">
-                              {param.category}
-                            </span>
-                          </td>
-                          <td className="p-3 text-right font-extrabold text-white">
-                            {param.event_value} <span className="text-[10px] text-slate-400 font-normal">{param.unit}</span>
-                          </td>
-                          <td className="p-3 text-right text-slate-300">
-                            {param.baseline_mean} <span className="text-[10px] text-slate-500">{param.unit}</span>
-                          </td>
-                          <td className="p-3 text-right text-emerald-400">
-                            {param.best_mean} <span className="text-[10px] text-slate-500">{param.unit}</span>
-                          </td>
-                          <td className={`p-3 text-right font-bold ${isDevPos ? 'text-amber-400' : 'text-rose-400'}`}>
-                            {isDevPos ? `+${param.deviation_abs}` : param.deviation_abs}
-                          </td>
-                          <td className={`p-3 text-right font-black ${isDevPos ? 'text-amber-400' : 'text-rose-400'}`}>
-                            {isDevPos ? `+${param.deviation_pct}%` : `${param.deviation_pct}%`}
-                          </td>
-                          <td className="p-3">
-                            <span className="text-xs font-semibold text-slate-300">
-                              r = {param.correlation_with_recovery > 0 ? `+${param.correlation_with_recovery}` : param.correlation_with_recovery}
-                            </span>
-                          </td>
-                          <td className="p-3">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                              param.evidence_strength === 'Strong Historical Evidence'
-                                ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                                : (param.evidence_strength === 'Moderate Evidence'
-                                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                    : 'bg-slate-800 text-slate-400 border-white/10')
-                            }`}>
-                              {param.evidence_strength}
-                            </span>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {/* 8. Parameter Drilldown Studio (Scatter Plot + Operating Window + Timeline Overlay) */}
-          {currentParamObj && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Left Column: Historical Operating Window Envelope & Cohort Statistics */}
-              <div className="lg:col-span-5 glass-card p-5 border-white/10 space-y-5">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 uppercase">
-                      Operating Envelope
-                    </span>
-                    <span className="text-xs text-slate-400">Parameter: <strong>{currentParamObj.name}</strong></span>
-                  </div>
-                  <h4 className="text-base font-bold text-white mt-1">Historical Operating Window</h4>
-                  <p className="text-xs text-slate-400">
-                    Interquartile ranges (P25 – P75) of {currentParamObj.name} across historical performance cohorts
-                  </p>
-                </div>
-
-                {/* Operating Range Bars */}
-                <div className="space-y-4 pt-2">
-                  {/* BEST RANGE */}
-                  <div className="p-3.5 rounded-xl bg-slate-900/70 border border-emerald-500/20">
-                    <div className="flex items-center justify-between text-xs font-semibold text-emerald-400 mb-1.5">
-                      <span className="flex items-center gap-1.5">
-                        <i className="fa-solid fa-circle-check"></i>
-                        Best Performance Range
-                      </span>
-                      <span>
-                        {currentParamObj.operating_envelope.best.p25} – {currentParamObj.operating_envelope.best.p75} {currentParamObj.unit}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-400 flex justify-between">
-                      <span>Median: {currentParamObj.operating_envelope.best.median} {currentParamObj.unit}</span>
-                      <span>Mean: {currentParamObj.operating_envelope.best.mean} {currentParamObj.unit}</span>
-                    </div>
-                  </div>
-
-                  {/* BASELINE RANGE */}
-                  <div className="p-3.5 rounded-xl bg-slate-900/70 border border-cyan-500/20">
-                    <div className="flex items-center justify-between text-xs font-semibold text-cyan-300 mb-1.5">
-                      <span className="flex items-center gap-1.5">
-                        <i className="fa-solid fa-gauge"></i>
-                        Normal Baseline Range
-                      </span>
-                      <span>
-                        {currentParamObj.operating_envelope.baseline.p25} – {currentParamObj.operating_envelope.baseline.p75} {currentParamObj.unit}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-400 flex justify-between">
-                      <span>Median: {currentParamObj.operating_envelope.baseline.median} {currentParamObj.unit}</span>
-                      <span>Mean: {currentParamObj.operating_envelope.baseline.mean} {currentParamObj.unit}</span>
-                    </div>
-                  </div>
-
-                  {/* WORST RANGE */}
-                  <div className="p-3.5 rounded-xl bg-slate-900/70 border border-rose-500/20">
-                    <div className="flex items-center justify-between text-xs font-semibold text-rose-400 mb-1.5">
-                      <span className="flex items-center gap-1.5">
-                        <i className="fa-solid fa-triangle-exclamation"></i>
-                        Worst Performance Range
-                      </span>
-                      <span>
-                        {currentParamObj.operating_envelope.worst.p25} – {currentParamObj.operating_envelope.worst.p75} {currentParamObj.unit}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-400 flex justify-between">
-                      <span>Median: {currentParamObj.operating_envelope.worst.median} {currentParamObj.unit}</span>
-                      <span>Mean: {currentParamObj.operating_envelope.worst.mean} {currentParamObj.unit}</span>
-                    </div>
-                  </div>
-
-                  {/* SELECTED EVENT VALUE */}
-                  <div className="p-3.5 rounded-xl bg-slate-900/90 border border-rose-500/50 shadow-md shadow-rose-950/40">
-                    <div className="flex items-center justify-between text-xs font-bold text-white mb-1">
-                      <span className="text-rose-400 font-bold">Selected Event Observation:</span>
-                      <span className="text-lg font-black text-rose-400">
-                        {currentParamObj.event_value} {currentParamObj.unit}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      Deviation: <strong className="text-rose-400">{currentParamObj.deviation_pct > 0 ? `+${currentParamObj.deviation_pct}%` : `${currentParamObj.deviation_pct}%`}</strong> compared to Baseline
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300">
-                  <i className="fa-solid fa-circle-info mr-1.5"></i>
-                  <strong>Engineering Note:</strong> Historical operating windows depict actual past operation and are not automated process setpoint commands.
-                </div>
-              </div>
-
-              {/* Right Column: Historical Scatter Plot & Correlation */}
-              <ChartCard
-                title={`Historical Relationship: ${currentParamObj.name} vs. Recovery`}
-                icon="fa-solid fa-chart-simple text-cyan-400"
-                className="lg:col-span-7 glass-card p-5 border-white/10 flex flex-col justify-between"
-                headerRight={
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {/* Dynamic Date Range Display on the side of the year buttons */}
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-cyan-500/30 text-xs shadow-sm">
-                      <i className="fa-solid fa-calendar-days text-cyan-400 text-xs"></i>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] text-slate-400 font-semibold">Date Range:</span>
-                        <span className="font-bold text-cyan-300">{activeScatterRange.label}</span>
-                        <span className="text-[10px] text-slate-400">({activeScatterRange.full})</span>
-                      </div>
-                    </div>
-
-                    {/* Year 2025 / 2026 Filter Segmented Control */}
-                    <div className="flex items-center bg-slate-900/90 rounded-lg p-0.5 border border-white/10 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setScatterYearFilter('ALL')}
-                        className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                          scatterYearFilter === 'ALL'
-                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        All Data
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setScatterYearFilter('2025')}
-                        className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                          scatterYearFilter === '2025'
-                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        2025
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setScatterYearFilter('2026')}
-                        className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                          scatterYearFilter === '2026'
-                            ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        2026
-                      </button>
-                    </div>
-
-                    <span className="text-[11px] font-semibold text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded border border-rose-500/20">
-                      ● Event Value
-                    </span>
-                  </div>
-                }
-                chartHeight="h-[320px]"
-              >
-                <div className="flex-1 w-full min-h-0 flex flex-col justify-between">
-                  <div className="flex-1 w-full min-h-[280px]">
-                    {scatterLoading ? (
-                      <div className="flex items-center justify-center h-full">
-                        <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
-                      </div>
-                    ) : (
-                      <Scatter data={scatterChartData} options={scatterChartOptions} />
-                    )}
-                  </div>
-                  <div className="text-center pt-2 text-[11px] text-slate-500 italic flex-shrink-0">
-                    "Correlation does not establish causation. Process parameters must be verified with physical reaction chemistry."
-                  </div>
-                </div>
-              </ChartCard>
-            </div>
-          )}
-
-          {/* 9. Context Window: Timeline (±7 Days around Event) */}
-          <ChartCard
-            title="Event Context Timeline (±7 Days Window)"
-            icon="fa-solid fa-clock-rotate-left text-emerald-400"
-            className="glass-card p-5 border-white/10"
-            headerRight={
-              <span className="text-xs text-slate-400 font-semibold">
-                Selected Event: <strong className="text-rose-400">{selectedEvent.date} ({selectedEvent.shift})</strong>
-              </span>
-            }
-            chartHeight="h-[340px]"
-          >
-            <Chart type="line" data={contextChartData} options={contextChartOptions} />
-          </ChartCard>
-        </div>
-      )}
-    </div>
-  )}
-
-      {/* 🌟 7. GEMINI AI FLEET-WIDE & SHIFT-WISE ROOT CAUSE INTELLIGENCE CARD (GLOBAL & STANDALONE) 🌟 */}
-      <div id="ai-rca-section" className="glass-card p-7 border-purple-500/40 relative overflow-hidden bg-gradient-to-b from-purple-950/30 via-slate-900/90 to-slate-950/98 shadow-2xl rounded-2xl">
-        {/* Ambient background glow */}
-        <div className="absolute -right-20 -top-20 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none"></div>
-
-        {/* AI Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-purple-500/20 relative z-10">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-purple-500/30 animate-pulse shrink-0">
-              <i className="fa-solid fa-brain"></i>
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="text-lg font-extrabold text-white tracking-wide">
-                  Gemini AI Root Cause Intelligence &amp; Shift Diagnosis
-                </h3>
-                <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40">
-                  Regime: {selectedRegime}
-                </span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10">
-                  {aiAnalysis?.model_used || 'Gemini Flash'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Stoichiometric reaction kinetics, column hydraulics, and diurnal shift-by-shift failure synthesis
-              </p>
-            </div>
-          </div>
-
-          {/* Top Scope Selector & Action Controls */}
-          <div className="flex flex-wrap items-center gap-2.5 relative z-20">
-            {/* Scope Selection Pill Group */}
-            <div className="flex items-center bg-slate-950/90 p-1 rounded-xl border border-white/10 text-xs shadow-inner">
-              <button
-                type="button"
-                onClick={() => {
-                  setAiAnalysisScope('ALL_WORST')
-                  handleGenerateAI('ALL_WORST')
-                }}
-                disabled={aiLoading}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  aiAnalysisScope === 'ALL_WORST'
-                    ? 'bg-rose-500 text-white shadow-md shadow-rose-500/30 scale-[1.02]'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <i className="fa-solid fa-triangle-exclamation text-[10px]"></i>
-                <span>All Worst Batches</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAiAnalysisScope('WORST_VS_BEST')
-                  handleGenerateAI('WORST_VS_BEST')
-                }}
-                disabled={aiLoading}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  aiAnalysisScope === 'WORST_VS_BEST'
-                    ? 'bg-cyan-500 text-slate-950 font-black shadow-md shadow-cyan-500/30 scale-[1.02]'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <i className="fa-solid fa-code-compare text-[10px]"></i>
-                <span>Worst vs Best</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAiAnalysisScope('BEST_BENCHMARK')
-                  handleGenerateAI('BEST_BENCHMARK')
-                }}
-                disabled={aiLoading}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  aiAnalysisScope === 'BEST_BENCHMARK'
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/30 scale-[1.02]'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <i className="fa-solid fa-trophy text-[10px]"></i>
-                <span>Golden Recipe</span>
-              </button>
-
-              {selectedEvent && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAiAnalysisScope('SINGLE_EVENT')
-                    handleGenerateAI('SINGLE_EVENT')
-                  }}
-                  disabled={aiLoading}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    aiAnalysisScope === 'SINGLE_EVENT'
-                      ? 'bg-purple-500 text-white shadow-md shadow-purple-500/30 scale-[1.02]'
-                      : 'text-purple-300 hover:text-white hover:bg-purple-500/10'
-                  }`}
-                >
-                  <i className="fa-solid fa-crosshairs text-[10px]"></i>
-                  <span>Selected Event</span>
-                </button>
-              )}
-            </div>
-
-            {/* Primary Action Button */}
-            <button
-              type="button"
-              onClick={() => handleGenerateAI(aiAnalysisScope || 'ALL_WORST')}
-              disabled={aiLoading}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-lg cursor-pointer ${
-                aiLoading
-                  ? 'bg-purple-900/60 border border-purple-500/30 cursor-not-allowed opacity-75'
-                  : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-purple-600/30 border border-purple-400/40 hover:scale-[1.02]'
-              }`}
-            >
-              {aiLoading ? (
-                <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Analyzing Telemetry...</span>
-                </>
-              ) : (
-                <>
-                  <i className="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
-                  <span>{aiAnalysis ? 'Regenerate Analysis' : 'Run AI Analysis'}</span>
-                </>
-              )}
-            </button>
-
-            {aiAnalysis && (
-              <button
-                type="button"
-                onClick={handleCopyReport}
-                className="px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
-                title="Copy formatted diagnostic report to clipboard"
-              >
-                <i className={`fa-solid ${copiedReport ? 'fa-check text-emerald-400' : 'fa-copy'}`}></i>
-                <span>{copiedReport ? 'Copied' : 'Copy'}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowApiKeyModal(true)}
-              className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-purple-300 border border-white/10 text-xs transition-all cursor-pointer"
-              title="Configure Gemini API Key"
-            >
-              <i className="fa-solid fa-key"></i>
-            </button>
-          </div>
-        </div>
-
-        {/* AI Error Alert */}
-        {aiError && (
-          <div className="mt-5 p-4 rounded-xl bg-rose-950/40 border border-rose-500/40 text-sm text-rose-300 flex items-start gap-3">
-            <i className="fa-solid fa-triangle-exclamation text-rose-400 text-lg mt-0.5 shrink-0"></i>
-            <div className="flex-1">
-              <div className="font-bold text-white mb-1">AI Diagnostic Engine Notice</div>
-              <div className="text-xs leading-relaxed">{aiError}</div>
-            </div>
-          </div>
-        )}
-
-        {/* Initial Prompt State */}
-        {!aiAnalysis && !aiLoading && !aiError && (
-          <div className="py-10 text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 text-2xl mx-auto">
-              <i className="fa-solid fa-microchip"></i>
-            </div>
-            <div className="max-w-xl mx-auto space-y-2">
-              <h4 className="text-base font-bold text-slate-200">Industrial Chemistry Root Cause &amp; Shift Synthesis</h4>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Click <strong>"All Worst Batches"</strong>, <strong>"Worst vs Best"</strong>, or <strong>"Golden Recipe"</strong> above to perform a physics-informed AI diagnosis across the active <strong>{selectedRegime}</strong> regime.
-              </p>
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => handleGenerateAI('ALL_WORST')}
-                  className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-purple-600/30 transition-all cursor-pointer"
-                >
-                  <i className="fa-solid fa-play mr-1.5 text-amber-300"></i> Run Fleet AI Analysis ({selectedRegime})
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Loading Skeleton */}
-        {aiLoading && (
-          <div className="py-10 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-6 h-6 border-2 border-purple-400 border-t-transparent rounded-full animate-spin"></div>
-              <span className="text-sm text-purple-300 font-semibold animate-pulse">
-                Evaluating chemical reaction stoichiometry, column hydraulics, and diurnal shift variations...
-              </span>
-            </div>
-            <div className="h-4 bg-purple-900/20 rounded animate-pulse w-3/4"></div>
-            <div className="h-4 bg-purple-900/20 rounded animate-pulse w-5/6"></div>
-            <div className="h-4 bg-purple-900/20 rounded animate-pulse w-2/3"></div>
-          </div>
-        )}
-
-        {/* Loaded AI Analysis Results */}
-        {aiAnalysis && (
-          <div className="mt-6 space-y-6">
-            {/* Sub-View Navigation Tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/5">
-              <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-white/10 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setAiActiveTab('ALL')}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                    aiActiveTab === 'ALL'
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <span>Full Synthesis</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAiActiveTab('FUNDAMENTAL')}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                    aiActiveTab === 'FUNDAMENTAL'
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <span>Fundamental Cause</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAiActiveTab('SHIFT_WISE')}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                    aiActiveTab === 'SHIFT_WISE'
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <span>Shift-by-Shift</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAiActiveTab('EVIDENCE')}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                    aiActiveTab === 'EVIDENCE'
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <span>Parameter Evidence</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAiActiveTab('RECOMMENDATIONS')}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                    aiActiveTab === 'RECOMMENDATIONS'
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <span>Recommendations</span>
-                </button>
-              </div>
-
-              {/* Headline Yield Benchmark Badges */}
-              <div className="flex items-center gap-2 text-xs flex-wrap">
-                <span className="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">
-                  Worst Mean: {aiAnalysis.recovery_benchmarks?.worst_mean || 0}%
-                </span>
-                <span className="px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
-                  Baseline Mean: {aiAnalysis.recovery_benchmarks?.baseline_mean || 0}%
-                </span>
-                <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
-                  Best Mean: {aiAnalysis.recovery_benchmarks?.best_mean || 0}%
-                </span>
-              </div>
-            </div>
-
-            {/* 1. Headline & Executive Summary */}
-            {(aiActiveTab === 'ALL' || aiActiveTab === 'FUNDAMENTAL') && (
-              <div className="p-5 rounded-2xl bg-purple-950/40 border border-purple-500/30 space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-purple-300 px-2.5 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/30">
-                    Diagnostic Headline
-                  </span>
-                  <span className="text-xs text-slate-400 font-semibold">
-                    Scope: {aiAnalysisScope}
-                  </span>
-                </div>
-                <h4 className="text-lg font-black text-white leading-snug">
-                  {(aiAnalysis.headline || aiAnalysis.primary_root_cause || '').replace(/\*/g, '')}
-                </h4>
-                {aiAnalysis.executive_summary && (
-                  <p className="text-xs text-slate-300 leading-relaxed pt-1 whitespace-pre-line border-t border-white/5">
-                    {aiAnalysis.executive_summary.replace(/\*/g, '')}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* 2. 🌟 FUNDAMENTAL SCIENTIFIC ROOT CAUSE 🌟 */}
-            {(aiActiveTab === 'ALL' || aiActiveTab === 'FUNDAMENTAL') && (
-              <div className="p-6 rounded-2xl bg-gradient-to-r from-rose-950/40 via-purple-950/40 to-slate-900/80 border border-rose-500/30 space-y-2.5">
-                <div className="flex items-center gap-2 text-rose-300 font-bold text-xs uppercase tracking-wider">
-                  <i className="fa-solid fa-atom text-rose-400 text-sm"></i>
-                  <span>Main Fundamental Root Cause (Chemical Stoichiometry &amp; Column Kinetics)</span>
-                </div>
-                <p className="text-sm text-slate-200 leading-relaxed font-medium">
-                  {(aiAnalysis.fundamental_root_cause || aiAnalysis.primary_root_cause || '').replace(/\*/g, '')}
-                </p>
-              </div>
-            )}
-
-            {/* 3. 🌟 SHIFT-WISE ROOT CAUSE DIAGNOSTIC GRID (Shift 1 vs Shift 2 vs Shift 3) 🌟 */}
-            {(aiActiveTab === 'ALL' || aiActiveTab === 'SHIFT_WISE') && aiAnalysis.shift_wise_analysis && (
-              <div className="space-y-4 pt-2">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                    <i className="fa-solid fa-clock-rotate-left text-amber-400"></i>
-                    Shift-by-Shift Root Cause Diagnosis &amp; Variability (Shift 1 vs Shift 2 vs Shift 3)
-                  </h4>
-                  <span className="text-[11px] text-slate-400">
-                    Operational &amp; thermal dynamics across 8-hour operating cycles
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                  {/* SHIFT 1 CARD */}
-                  {aiAnalysis.shift_wise_analysis.shift_1 && (
-                    <div className="p-5 rounded-2xl bg-slate-900/80 border border-amber-500/30 space-y-3 flex flex-col justify-between hover:border-amber-400/50 transition-all">
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">
-                            Shift 1 (Morning)
-                          </span>
-                          <span className="text-[11px] font-bold text-slate-400">
-                            {aiAnalysis.shift_wise_analysis.shift_1.batch_count} Worst Shifts ({aiAnalysis.shift_wise_analysis.shift_1.failure_rate_pct}% Fail Rate)
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950/60 border border-white/5 text-xs">
-                          <span>Avg Yield: <strong className="text-amber-300">{aiAnalysis.shift_wise_analysis.shift_1.avg_recovery_pct}%</strong></span>
-                          <span>Total Loss: <strong className="text-rose-400">{aiAnalysis.shift_wise_analysis.shift_1.loss_mt} MT</strong></span>
-                        </div>
-
-                        <div>
-                          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                            Primary Failure Mechanism:
-                          </div>
-                          <p className="text-xs text-slate-200 leading-relaxed">
-                            {aiAnalysis.shift_wise_analysis.shift_1.primary_failure_reason}
-                          </p>
-                        </div>
-
-                        {aiAnalysis.shift_wise_analysis.shift_1.contributing_parameters && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {aiAnalysis.shift_wise_analysis.shift_1.contributing_parameters.map((p, idx) => (
-                              <span key={`s1-param-${idx}`} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/5">
-                                {p}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="p-2.5 rounded-xl bg-amber-950/20 border border-amber-500/20 text-[11px] text-amber-200 mt-2">
-                        <strong className="text-amber-300 block mb-0.5 flex items-center gap-1">
-                          <i className="fa-solid fa-circle-check text-[10px]"></i> Shift 1 Corrective Action:
-                        </strong>
-                        {aiAnalysis.shift_wise_analysis.shift_1.shift_specific_action}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* SHIFT 2 CARD */}
-                  {aiAnalysis.shift_wise_analysis.shift_2 && (
-                    <div className="p-5 rounded-2xl bg-slate-900/80 border border-rose-500/30 space-y-3 flex flex-col justify-between ring-1 ring-rose-500/20 hover:border-rose-400/50 transition-all">
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 uppercase">
-                            Shift 2 (Afternoon / Day)
-                          </span>
-                          <span className="text-[11px] font-bold text-rose-400">
-                            {aiAnalysis.shift_wise_analysis.shift_2.batch_count} Worst Shifts ({aiAnalysis.shift_wise_analysis.shift_2.failure_rate_pct}% Fail Rate)
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950/60 border border-white/5 text-xs">
-                          <span>Avg Yield: <strong className="text-rose-300">{aiAnalysis.shift_wise_analysis.shift_2.avg_recovery_pct}%</strong></span>
-                          <span>Total Loss: <strong className="text-rose-400">{aiAnalysis.shift_wise_analysis.shift_2.loss_mt} MT</strong></span>
-                        </div>
-
-                        <div>
-                          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                            Primary Failure Mechanism:
-                          </div>
-                          <p className="text-xs text-slate-200 leading-relaxed">
-                            {aiAnalysis.shift_wise_analysis.shift_2.primary_failure_reason}
-                          </p>
-                        </div>
-
-                        {aiAnalysis.shift_wise_analysis.shift_2.contributing_parameters && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {aiAnalysis.shift_wise_analysis.shift_2.contributing_parameters.map((p, idx) => (
-                              <span key={`s2-param-${idx}`} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/5">
-                                {p}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="p-2.5 rounded-xl bg-rose-950/20 border border-rose-500/20 text-[11px] text-rose-200 mt-2">
-                        <strong className="text-rose-300 block mb-0.5 flex items-center gap-1">
-                          <i className="fa-solid fa-circle-check text-[10px]"></i> Shift 2 Corrective Action:
-                        </strong>
-                        {aiAnalysis.shift_wise_analysis.shift_2.shift_specific_action}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* SHIFT 3 CARD */}
-                  {aiAnalysis.shift_wise_analysis.shift_3 && (
-                    <div className="p-5 rounded-2xl bg-slate-900/80 border border-indigo-500/30 space-y-3 flex flex-col justify-between hover:border-indigo-400/50 transition-all">
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black px-2.5 py-1 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 uppercase">
-                            Shift 3 (Night)
-                          </span>
-                          <span className="text-[11px] font-bold text-slate-400">
-                            {aiAnalysis.shift_wise_analysis.shift_3.batch_count} Worst Shifts ({aiAnalysis.shift_wise_analysis.shift_3.failure_rate_pct}% Fail Rate)
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950/60 border border-white/5 text-xs">
-                          <span>Avg Yield: <strong className="text-indigo-300">{aiAnalysis.shift_wise_analysis.shift_3.avg_recovery_pct}%</strong></span>
-                          <span>Total Loss: <strong className="text-rose-400">{aiAnalysis.shift_wise_analysis.shift_3.loss_mt} MT</strong></span>
-                        </div>
-
-                        <div>
-                          <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                            Primary Failure Mechanism:
-                          </div>
-                          <p className="text-xs text-slate-200 leading-relaxed">
-                            {aiAnalysis.shift_wise_analysis.shift_3.primary_failure_reason}
-                          </p>
-                        </div>
-
-                        {aiAnalysis.shift_wise_analysis.shift_3.contributing_parameters && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {aiAnalysis.shift_wise_analysis.shift_3.contributing_parameters.map((p, idx) => (
-                              <span key={`s3-param-${idx}`} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-white/5">
-                                {p}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="p-2.5 rounded-xl bg-indigo-950/20 border border-indigo-500/20 text-[11px] text-indigo-200 mt-2">
-                        <strong className="text-indigo-300 block mb-0.5 flex items-center gap-1">
-                          <i className="fa-solid fa-circle-check text-[10px]"></i> Shift 3 Corrective Action:
-                        </strong>
-                        {aiAnalysis.shift_wise_analysis.shift_3.shift_specific_action}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Cross-Shift Variability Callout */}
-                {aiAnalysis.shift_wise_analysis.cross_shift_variability_summary && (
-                  <div className="p-4 rounded-xl bg-slate-950/80 border border-white/10 text-xs text-slate-300 flex items-start gap-2.5">
-                    <i className="fa-solid fa-scale-balanced text-cyan-400 text-sm mt-0.5 shrink-0"></i>
-                    <div>
-                      <strong className="text-white block mb-0.5">Cross-Shift Operational &amp; Diurnal Variability Synthesis:</strong>
-                      <span>{aiAnalysis.shift_wise_analysis.cross_shift_variability_summary}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 4. Parameter Evidence Table */}
-            {(aiActiveTab === 'ALL' || aiActiveTab === 'EVIDENCE') && aiAnalysis.parameter_evidence && aiAnalysis.parameter_evidence.length > 0 && (
-              <div className="space-y-3 pt-2">
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                  <i className="fa-solid fa-magnifying-glass-chart text-cyan-400"></i>
-                  Parameter Benchmark Evidence Across Cohorts
-                </h4>
-
-                <div className="overflow-x-auto rounded-xl border border-white/10">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950/90 text-slate-400 font-semibold border-b border-white/10">
-                      <tr>
-                        <th className="py-2.5 px-3">Parameter</th>
-                        <th className="py-2.5 px-3 text-right text-rose-300">Worst Avg</th>
-                        <th className="py-2.5 px-3 text-right text-cyan-300">Baseline Avg</th>
-                        <th className="py-2.5 px-3 text-right text-emerald-300">Best Avg</th>
-                        <th className="py-2.5 px-3 text-right">Deviation</th>
-                        <th className="py-2.5 px-3">Physical / Chemical Impact</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 font-mono">
-                      {aiAnalysis.parameter_evidence.map((row, idx) => (
-                        <tr key={`ai-ev-${idx}`} className="hover:bg-white/5 transition-colors">
-                          <td className="py-2 px-3 font-sans text-white font-medium">{row.parameter}</td>
-                          <td className="py-2 px-3 text-right text-rose-300 font-bold">{row.observed_value}</td>
-                          <td className="py-2 px-3 text-right text-cyan-300 font-bold">{row.normal_benchmark}</td>
-                          <td className="py-2 px-3 text-right text-emerald-300 font-bold">{row.best_benchmark || '—'}</td>
-                          <td className="py-2 px-3 text-right">
-                            <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                              row.deviation?.startsWith('+') ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'
-                            }`}>
-                              {row.deviation}
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-sans text-slate-300 text-xs">{row.impact_explanation}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {/* 5. Actionable Recommendations & Operator Guidelines */}
-            {(aiActiveTab === 'ALL' || aiActiveTab === 'RECOMMENDATIONS') && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                <div className="p-5 rounded-2xl bg-slate-900/80 border border-emerald-500/30 space-y-3">
-                  <h5 className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
-                    <i className="fa-solid fa-list-check"></i>
-                    Prioritized Corrective Recommendations
-                  </h5>
-                  <ul className="space-y-2 text-xs text-slate-200">
-                    {(aiAnalysis.actionable_recommendations || []).map((rec, idx) => (
-                      <li key={`rec-${idx}`} className="flex items-start gap-2">
-                        <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
-                          {idx + 1}
-                        </span>
-                        <span>{rec.replace(/\*/g, '')}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-slate-900/80 border border-cyan-500/30 space-y-3">
-                  <h5 className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-2">
-                    <i className="fa-solid fa-users-gear"></i>
-                    Operational &amp; Control Guidelines
-                  </h5>
-                  <div className="space-y-2.5 text-xs text-slate-200">
-                    <div className="p-2.5 rounded-xl bg-slate-950/60 border border-white/5">
-                      <strong className="text-cyan-300 block mb-0.5">Shift Supervisor Protocol:</strong>
-                      <span>{(aiAnalysis.operator_feedback?.shift_supervisor || '—').replace(/\*/g, '')}</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-950/60 border border-white/5">
-                      <strong className="text-cyan-300 block mb-0.5">Field Operator Setpoints:</strong>
-                      <span>{(aiAnalysis.operator_feedback?.field_operator || '—').replace(/\*/g, '')}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-
-
-      {/* 12. Traceability Modal (Audit Underlying MySQL Records) */}
-      {showTraceModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div className="glass-card max-w-6xl w-full max-h-[85vh] flex flex-col p-6 border-cyan-500/30 shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <i className="fa-solid fa-database text-cyan-400"></i>
-                  Data Traceability — Historical Database Records
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Direct audit of {traceabilityRecords?.total_matching || 0} underlying records loaded from MySQL for this calculation (All quantities in MT)
-                </p>
-              </div>
-              <button
-                onClick={() => setShowTraceModal(false)}
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"
-              >
-                <i className="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <div className="overflow-auto flex-1 my-4 custom-scrollbar border border-white/5 rounded-xl">
-              {traceLoading ? (
-                <div className="flex items-center justify-center py-20">
-                  <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
-                </div>
-              ) : (
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-900 sticky top-0 z-10 text-slate-400 font-semibold border-b border-white/10">
-                    <tr>
-                      <th className="p-2.5">Date</th>
-                      <th className="p-2.5">Plant</th>
-                      <th className="p-2.5">Shift</th>
-                      <th className="p-2.5 text-right">Recovery %</th>
-                      <th className="p-2.5 text-right">Available Br₂ (MT)</th>
-                      <th className="p-2.5 text-right">Produced Br₂ (MT)</th>
-                      <th className="p-2.5 text-right">Bittern GPL</th>
-                      <th className="p-2.5 text-right">Bittern Feed (MT)</th>
-                      <th className="p-2.5 text-right">Chlorine Cons. (MT)</th>
-                      <th className="p-2.5">Cohort</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {(traceabilityRecords?.records || []).map((row, idx) => (
-                      <tr key={idx} className="hover:bg-white/5 text-slate-300">
-                        <td className="p-2.5 font-medium text-white">{row.date}</td>
-                        <td className="p-2.5 font-bold text-cyan-400">{row.plant_id}</td>
-                        <td className="p-2.5">{row.shift}</td>
-                        <td className="p-2.5 text-right font-bold text-white">{row.recovery_pct}%</td>
-                        <td className="p-2.5 text-right text-sky-300">{Number(row.available_bromine_mt).toFixed(2)} MT</td>
-                        <td className="p-2.5 text-right text-emerald-300">{Number(row.bromine_produced_mt).toFixed(2)} MT</td>
-                        <td className="p-2.5 text-right">{row.bittern_gpl}</td>
-                        <td className="p-2.5 text-right">{Number(row.bittern_consumption_mt).toFixed(2)} MT</td>
-                        <td className="p-2.5 text-right">{Number(row.chlorine_consumption_mt).toFixed(2)} MT</td>
-                        <td className="p-2.5">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                            row.classification === 'WORST'
-                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                              : (row.classification === 'BEST'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                                  : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40')
-                          }`}>
-                            {row.classification || 'NORMAL'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between pt-3 border-t border-white/10 text-xs text-slate-400">
-              <span>Showing {traceabilityRecords?.records?.length || 0} of {traceabilityRecords?.total_matching || 0} observations</span>
-              <button
-                onClick={() => setShowTraceModal(false)}
-                className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-semibold"
-              >
-                Close Audit View
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 13. API Key Configuration Modal */}
-      {showApiKeyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div className="glass-card max-w-md w-full p-6 border-purple-500/30 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <i className="fa-solid fa-key text-purple-400"></i>
-                Configure Gemini API Key
-              </h3>
-              <button
-                onClick={() => setShowApiKeyModal(false)}
-                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"
-              >
-                <i className="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-400">
-              Enter your Google Gemini API Key to enable real-time Chemical Process Root Cause Analysis and Expert Operator Guidance:
-            </p>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-                Google Gemini API Key
-              </label>
-              <input
-                type="password"
-                defaultValue={aiApiKey}
-                id="gemini_key_input"
-                placeholder="AIzaSy..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
-              />
-              <span className="text-[10px] text-slate-500 block mt-1">
-                Tip: You can also set <code>GEMINI_API_KEY=your_key</code> in <code>.env</code>.
-              </span>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                onClick={() => setShowApiKeyModal(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  const val = document.getElementById('gemini_key_input')?.value || ''
-                  handleSaveApiKey(val.trim())
-                }}
-                className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-lg shadow-purple-600/30"
-              >
-                Save &amp; Activate
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 1. Three Performance Classification Cohort KPI Cards */}
+      <RcaCohortKpiCards
+        thresholds={thresholds}
+        cohortSummary={cohort_summary}
+        selectedCohorts={selectedCohorts}
+        onToggleCohort={handleCohortToggle}
+      />
+
+      {/* 2. Historical Performance Trend & Cohort Comparison Chart */}
+      <RcaPerformanceTrendChart
+        perfData={perfData}
+        perfViewMode={perfViewMode}
+        thresholds={thresholds}
+        cohortSummary={cohort_summary}
+        selectedCohorts={selectedCohorts}
+        selectedEvent={selectedEvent}
+        onPerfViewModeChange={handlePerfViewModeChange}
+        onSelectAllCohorts={handleSelectAllCohorts}
+        onSelectEvent={handleSelectEvent}
+      />
+
+      {/* 3. Operational Batches & Events Selection Table */}
+      <RcaEventsTable
+        eventsData={eventsData}
+        cohortSummary={cohort_summary}
+        thresholds={thresholds}
+        selectedTableCohort={selectedTableCohort}
+        selectedEvent={selectedEvent}
+        onTableCohortChange={handleTableCohortChange}
+        onSelectEvent={handleSelectEvent}
+      />
+
+      {/* 4. Section 2: Process Parameter Benchmark & Cohort Distribution */}
+      <RcaParameterBenchmarkSection
+        cohortParamCategory={cohortParamCategory}
+        setCohortParamCategory={setCohortParamCategory}
+        batchFocusParam={batchFocusParam}
+        setBatchFocusParam={setBatchFocusParam}
+        cohortFlowSubGroup={cohortFlowSubGroup}
+        setCohortFlowSubGroup={setCohortFlowSubGroup}
+        cohortCompareMode={cohortCompareMode}
+        setCohortCompareMode={setCohortCompareMode}
+        selectedWorstBatchLimit={selectedWorstBatchLimit}
+        setSelectedWorstBatchLimit={setSelectedWorstBatchLimit}
+        selectedCohortFilter={selectedCohortFilter}
+        setSelectedCohortFilter={setSelectedCohortFilter}
+        cohortDistLoading={cohortDistLoading}
+        cohortBarChartData={cohortBarChartData}
+        cohortBarChartOptions={cohortBarChartOptions}
+        activeWorstBatches={activeWorstBatches}
+        activeCohortCategoryObj={activeCohortCategoryObj}
+        activeCohortMetrics={activeCohortMetrics}
+      />
+
+      {/* 5. Deep Root Cause Analysis Collapsible Accordion */}
+      <DeepRcaSection
+        selectedEvent={selectedEvent}
+        analysisData={analysisData}
+        overviewData={overviewData}
+        analysisLoading={analysisLoading}
+        isDeepRcaExpanded={isDeepRcaExpanded}
+        setIsDeepRcaExpanded={setIsDeepRcaExpanded}
+        selectedParamId={selectedParamId}
+        onSelectParam={handleSelectParam}
+        currentParamObj={currentParamObj}
+        scatterLoading={scatterLoading}
+        scatterYearFilter={scatterYearFilter}
+        setScatterYearFilter={setScatterYearFilter}
+        activeScatterRange={activeScatterRange}
+        scatterChartData={scatterChartData}
+        scatterChartOptions={scatterChartOptions}
+        contextChartData={contextChartData}
+        contextChartOptions={contextChartOptions}
+        onOpenTraceability={handleOpenTraceability}
+      />
+
+      {/* 6. Gemini AI Fleet-Wide & Shift-Wise Root Cause Intelligence */}
+      <GeminiAiSection
+        selectedRegime={selectedRegime}
+        aiAnalysisScope={aiAnalysisScope}
+        setAiAnalysisScope={setAiAnalysisScope}
+        aiLoading={aiLoading}
+        aiAnalysis={aiAnalysis}
+        aiError={aiError}
+        aiActiveTab={aiActiveTab}
+        setAiActiveTab={setAiActiveTab}
+        copiedReport={copiedReport}
+        selectedEvent={selectedEvent}
+        onGenerateAI={handleGenerateAI}
+        onCopyReport={handleCopyReport}
+        onOpenApiKeyModal={() => setShowApiKeyModal(true)}
+      />
+
+      {/* Traceability Modal */}
+      <TraceabilityModal
+        isOpen={showTraceModal}
+        onClose={() => setShowTraceModal(false)}
+        traceLoading={traceLoading}
+        traceabilityRecords={traceabilityRecords}
+      />
+
+      {/* Gemini API Key Modal */}
+      <GeminiApiKeyModal
+        isOpen={showApiKeyModal}
+        onClose={() => setShowApiKeyModal(false)}
+        aiApiKey={aiApiKey}
+        onSaveApiKey={handleSaveApiKey}
+      />
 
       {/* Universal 5-Min Telemetry Modal */}
       <Telemetry5MinModal
